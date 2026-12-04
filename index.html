@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gaupseth Online – Familiespill</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background-color: #f3f5f8;
+      color: #1e293b;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+    .container {
+      max-width: 800px;
+      width: 100%;
+      background: #ffffff;
+      padding: 32px 24px;
+      border-radius: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 2rem;
+      color: #0f172a;
+    }
+    p {
+      color: #475569;
+      font-size: 1.1rem;
+      margin-bottom: 24px;
+    }
+    video {
+      width: 100%;
+      border-radius: 12px;
+      background-color: #000;
+      margin-bottom: 32px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    }
+    .spill-seksjon h2 {
+      font-size: 1.4rem;
+      margin-bottom: 16px;
+    }
+    .spill-liste {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 400px;
+      margin: 0 auto;
+    }
+    .spill-knapp {
+      display: block;
+      background-color: #2563eb;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 1.2rem;
+      font-weight: 600;
+      padding: 16px 24px;
+      border-radius: 10px;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+    .spill-knapp:hover {
+      background-color: #1d4ed8;
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Velkommen til Gaupseth Online!</h1>
+    <p>Se introvideoen under, eller hopp rett inn i et spill.</p>
+
+    <video controls playsinline preload="metadata">
+      <source src="intro.mp4" type="video/mp4">
+      Nettleseren din støtter dessverre ikke avspilling av denne videoen.
+    </video>
+
+    <div class="spill-seksjon">
+      <h2>Velg spill</h2>
+      <div class="spill-liste">
+        <a href="petanque.html" class="spill-knapp">🎯 Spill Petanque</a>
+        <!-- Når du lager flere spill, kopierer du bare linjen over og endrer filnavnet -->
+      </div>
+    </div>
+  </div>
+</body>
+</html>
