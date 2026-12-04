@@ -1,0 +1,3235 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pétanque</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-outer: #141610;
+      --bg-olive: #23271b;
+      --wood-dark: #382110;
+      --wood-light: #754d30;
+      --wood: #5A3A22;
+      --text: #FFF8EA;
+      --text-ink: #24160b;
+      --selected: #E8B23A;
+      --terracotta: #C8553D;
+      --terracotta-dark: #9e3d29;
+      --panel-cream: rgba(255, 248, 230, 0.6);
+      --panel-border: rgba(90, 58, 34, 0.45);
+      --team1: #e84118;
+      --team2: #0097e6;
+      --bad: #ff7675;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Nunito', sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 50% 35%, rgba(62, 68, 45, 0.45) 0%, rgba(24, 26, 18, 0.88) 58%, var(--bg-outer) 100%);
+      background-color: var(--bg-olive);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px 12px;
+      overflow-x: hidden;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+    }
+
+    .screen.active {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .provence-stage {
+      position: relative;
+      width: min(90vw, 1180px);
+      border-radius: 26px;
+      padding: 18px;
+      background-color: #5a3a22;
+      background-image: url("tre-tekstur.png");
+      background-repeat: repeat-x;
+      background-size: auto 100%;
+      border-top: 2px solid rgba(255, 224, 185, 0.42);
+      border-bottom: 3px solid rgba(22, 11, 4, 0.72);
+      box-shadow:
+        0 24px 55px rgba(0, 0, 0, 0.75),
+        0 0 0 3px #281609;
+    }
+
+    .provence-court {
+      position: relative;
+      width: 100%;
+      border-radius: 16px;
+      padding: 18px 24px 16px;
+      background: url("petanque-grus-tekstur-lys.png") repeat;
+      background-size: 512px;
+      box-shadow:
+        inset 0 10px 24px rgba(24, 13, 5, 0.62),
+        inset 0 4px 10px rgba(24, 13, 5, 0.52),
+        inset 0 -6px 14px rgba(24, 13, 5, 0.35),
+        0 1px 0 rgba(255, 226, 188, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    .court-vignette-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse at 50% 48%,
+        rgba(255, 248, 232, 0.14) 0%,
+        rgba(255, 246, 224, 0.03) 48%,
+        rgba(46, 29, 13, 0.34) 100%
+      );
+    }
+
+    .plane-tree-shadows {
+      position: absolute;
+      inset: -24px;
+      z-index: 1;
+      pointer-events: none;
+      mix-blend-mode: multiply;
+      opacity: 0.22;
+      filter: blur(7px);
+      background-image: url("#plane-leaf-shadows");
+      background-size: 380px 380px;
+      background-repeat: repeat;
+      animation: planeLeafDrift 26s ease-in-out infinite alternate;
+    }
+
+    @keyframes planeLeafDrift {
+      0% { transform: translate3d(-14px, -8px, 0) scale(1.02); }
+      50% { transform: translate3d(10px, 6px, 0) scale(1.04); }
+      100% { transform: translate3d(18px, -10px, 0) scale(1.02); }
+    }
+
+    .court-header {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+    }
+
+    .court-title {
+      margin: 0;
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: clamp(2.2rem, 4.2vw, 3.3rem);
+      font-weight: 400;
+      letter-spacing: 1px;
+      line-height: 1.05;
+      color: var(--text);
+      text-shadow: 0 2px 0 #5A3A22, 0 4px 12px rgba(0, 0, 0, .35);
+    }
+
+    .court-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #462b17;
+      text-shadow: 0 1px 0 rgba(255, 250, 238, 0.72);
+    }
+
+    .menu-grid {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-columns {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .right-column-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .choice-panel {
+      background: var(--panel-cream);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      border: 1px solid var(--panel-border);
+      border-radius: 15px;
+      padding: 11px 15px;
+      box-shadow:
+        0 6px 18px rgba(60, 40, 20, .25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      transition: opacity 200ms ease, filter 200ms ease;
+    }
+
+    .choice-panel.is-disabled {
+      opacity: 0.48;
+      filter: grayscale(0.25);
+    }
+
+    .choice-panel.is-disabled .boule-choice-btn,
+    .choice-panel.is-disabled .switch-opt-btn {
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .mode-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .choice-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.65px;
+      color: var(--text-ink);
+      text-shadow: 0 1px 0 rgba(255, 252, 244, 0.78);
+      margin-bottom: 7px;
+    }
+
+    .mode-vertical {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .size-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .size-row .boule-choice-btn {
+      flex: 1 1 0;
+      justify-content: center;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .size-row.hidden {
+      display: none;
+    }
+
+    .training-player-row {
+      display: none;
+      flex-wrap: wrap;
+      gap: 7px;
+      align-items: center;
+    }
+
+    .training-player-row.active {
+      display: flex;
+    }
+
+    .training-player-btn {
+      padding: 6px 12px;
+      font-size: 0.86rem;
+    }
+
+    .points-inline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .boule-choice-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 252, 245, 0.78);
+      color: var(--text-ink);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(90, 58, 34, 0.42);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(60, 40, 20, 0.16);
+      transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease;
+    }
+
+    .boule-choice-btn:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 253, 248, 0.96);
+    }
+
+    .boule-choice-btn.selected {
+      background: rgba(232, 178, 58, 0.94);
+      color: var(--text-ink);
+      text-shadow: 0 1px 0 rgba(255, 248, 220, 0.55);
+      border-color: var(--wood);
+    }
+
+    .choice-ball-slot {
+      width: 0;
+      height: 18px;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: width 220ms ease;
+    }
+
+    .boule-choice-btn.selected .choice-ball-slot,
+    .arena-card-btn.selected .choice-ball-slot {
+      width: 18px;
+    }
+
+    .ball-pip-canvas {
+      display: block;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .points-switch-track {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(90, 58, 34, 0.22);
+      border: 1px solid rgba(90, 58, 34, 0.45);
+      border-radius: 999px;
+      padding: 3px;
+      width: fit-content;
+    }
+
+    .points-switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: calc(50% - 3px);
+      height: calc(100% - 6px);
+      border-radius: 999px;
+      background: var(--selected);
+      border: 1px solid var(--wood);
+      box-shadow: 0 2px 6px rgba(43, 29, 18, 0.25);
+      transition: transform 200ms ease;
+      pointer-events: none;
+    }
+
+    .points-switch-track[data-active="13"] .points-switch-thumb {
+      transform: translateX(100%);
+    }
+
+    .switch-opt-btn {
+      position: relative;
+      z-index: 1;
+      background: transparent;
+      border: none;
+      border-radius: 999px;
+      padding: 5px 16px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-ink);
+      text-shadow: 0 1px 0 rgba(255, 252, 244, 0.65);
+      cursor: pointer;
+    }
+
+    .points-caption {
+      font-size: 0.89rem;
+      font-weight: 800;
+      color: var(--text-ink);
+      text-shadow: 0 1px 0 rgba(255, 252, 244, 0.78);
+    }
+
+    .arena-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .arena-card-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      background: rgba(255, 252, 245, 0.78);
+      color: var(--text-ink);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(90, 58, 34, 0.42);
+      border-radius: 14px;
+      padding: 9px 12px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(60, 40, 20, 0.16);
+      transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease;
+    }
+
+    .arena-card-btn:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 253, 248, 0.96);
+    }
+
+    .arena-card-btn.selected {
+      background: rgba(232, 178, 58, 0.94);
+      text-shadow: 0 1px 0 rgba(255, 248, 220, 0.55);
+      border-color: var(--wood);
+    }
+
+    .arena-preview-svg {
+      width: 84px;
+      height: 54px;
+      border-radius: 8px;
+      border: 1px solid rgba(90, 58, 34, 0.5);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .arena-card-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.98rem;
+      font-weight: 800;
+    }
+
+    .court-boules-corner {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .corner-ball-canvas {
+      display: block;
+      width: 34px;
+      height: 34px;
+    }
+
+    .throwing-circle-wrap {
+      position: relative;
+      z-index: 3;
+      align-self: center;
+      margin-top: 2px;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: chalkCirclePulse 2.8s ease-in-out infinite;
+    }
+
+    .throwing-circle-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 3px dashed rgba(255, 252, 244, 0.92);
+      box-shadow:
+        0 0 0 2px rgba(255, 252, 244, 0.25),
+        inset 0 0 12px rgba(255, 252, 244, 0.16);
+      pointer-events: none;
+    }
+
+    .throwing-circle-start {
+      position: relative;
+      z-index: 1;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 2.5px solid #FFFDF9;
+      background: var(--terracotta);
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 800;
+      line-height: 1.15;
+      padding: 8px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow:
+        0 6px 16px rgba(43, 29, 18, 0.42),
+        inset 0 1px 1px rgba(255, 255, 255, 0.3);
+      transition: transform 180ms ease, background-color 180ms ease;
+    }
+
+    .throwing-circle-start:hover {
+      transform: scale(1.04);
+      background: #d45f47;
+    }
+
+    .throwing-circle-start:active {
+      transform: scale(0.98);
+      background: var(--terracotta-dark);
+    }
+
+    @keyframes chalkCirclePulse {
+      0%, 100% { transform: scale(0.985); opacity: 0.9; }
+      50% { transform: scale(1.025); opacity: 1; }
+    }
+
+    .setup-error {
+      position: relative;
+      z-index: 3;
+      margin-top: 2px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(43, 29, 18, 0.9);
+      border: 1px solid var(--bad);
+      color: #ffd1cf;
+      font-size: 0.88rem;
+      display: none;
+      text-align: center;
+    }
+
+    .sub-container {
+      width: 100%;
+      max-width: 1140px;
+      padding: 16px 20px;
+    }
+
+    .draft-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ui-btn {
+      background: var(--wood);
+      color: var(--text);
+      border: 1.5px solid rgba(255, 246, 227, 0.25);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 200ms ease, background-color 200ms ease;
+    }
+
+    .ui-btn:hover {
+      transform: translateY(-2px);
+      background: var(--wood-light);
+    }
+
+    .team-boxes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .team-box {
+      background: rgba(255, 246, 227, 0.08);
+      border-radius: 12px;
+      padding: 14px;
+      border-top: 4px solid var(--team1);
+    }
+
+    .team-box.t2 {
+      border-top-color: var(--team2);
+    }
+
+    .team-slots {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .slot {
+      flex: 1;
+      min-width: 110px;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1.5px dashed rgba(255, 246, 227, 0.24);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      font-size: 0.85rem;
+    }
+
+    .slot.filled {
+      border-style: solid;
+      border-color: var(--selected);
+      background: rgba(232, 178, 58, 0.16);
+    }
+
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 14px;
+    }
+
+    .char-card {
+      background: rgba(255, 246, 227, 0.08);
+      border-radius: 12px;
+      padding: 14px;
+      border: 1.5px solid rgba(255, 246, 227, 0.14);
+      cursor: pointer;
+      transition: transform 200ms ease, border-color 200ms ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .char-card:hover:not(.picked) {
+      transform: translateY(-2px);
+      border-color: var(--selected);
+    }
+
+    .char-card.picked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .char-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .avatar-preview {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.15rem;
+      color: var(--text-ink);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .avatar-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .trait {
+      font-size: 0.84rem;
+      margin: 4px 0;
+      line-height: 1.35;
+    }
+
+    .trait.pro { color: #8ef09b; }
+    .trait.con { color: #ff9f9b; }
+
+    .game-layout {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .hud-bar {
+      width: 100%;
+      max-width: 960px;
+      background: rgba(35, 39, 27, 0.92);
+      border: 1px solid rgba(255, 246, 227, 0.16);
+      border-radius: 12px;
+      padding: 12px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .score-pill {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 1.15rem;
+      font-weight: 800;
+    }
+
+    .t1-badge { color: #ff8a7a; }
+    .t2-badge { color: #85d0ff; }
+
+    .turn-banner {
+      background: rgba(0, 0, 0, 0.35);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-weight: 700;
+      color: var(--selected);
+      text-align: center;
+    }
+
+    canvas {
+      border-radius: 14px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+      background: #4b4336;
+      max-width: 100%;
+      height: auto;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .bottom-info {
+      width: 100%;
+      max-width: 960px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(35, 39, 27, 0.92);
+      border: 1px solid rgba(255, 246, 227, 0.14);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 0.92rem;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.75);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 30;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-olive);
+      border: 2px solid var(--selected);
+      border-radius: 16px;
+      padding: 26px;
+      max-width: 460px;
+      width: 100%;
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .arena-cards { grid-template-columns: 1fr; }
+      .arena-preview-svg { width: 72px; height: 48px; }
+    }
+
+    @media (max-width: 760px) {
+      .provence-stage { width: 95vw; padding: 13px; }
+      .provence-court { padding: 16px 12px 14px; }
+      .top-columns, .team-boxes { grid-template-columns: 1fr; }
+      .court-boules-corner { top: 12px; right: 12px; gap: 5px; }
+      .corner-ball-canvas { width: 26px; height: 26px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .plane-tree-shadows { animation: none !important; transform: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <svg width="0" height="0" style="position:absolute;" aria-hidden="true">
+    <defs>
+      <pattern id="plane-leaf-shadows" width="380" height="380" patternUnits="userSpaceOnUse">
+        <g fill="#232917">
+          <path d="M72,38 L82,62 L108,54 L94,76 L118,88 L90,94 L98,118 L74,102 L54,122 L58,94 L30,96 L52,78 L34,58 L62,64 Z" opacity="0.85" />
+          <path d="M235,74 L244,94 L265,88 L254,106 L274,116 L250,120 L256,140 L236,126 L220,142 L224,118 L200,120 L218,105 L204,88 L226,94 Z" opacity="0.72" />
+          <path d="M145,210 L156,236 L184,228 L168,252 L194,264 L164,270 L174,296 L148,278 L126,298 L130,268 L102,270 L124,252 L106,230 L134,236 Z" opacity="0.78" />
+          <path d="M315,245 L324,265 L345,259 L334,277 L354,287 L330,291 L336,311 L316,297 L300,313 L304,289 L280,291 L298,276 L284,259 L306,265 Z" opacity="0.68" />
+          <path d="M68,325 L76,343 L95,338 L85,354 L103,363 L82,367 L87,380 L69,368 L55,380 L58,364 L37,366 L53,353 L41,338 L60,343 Z" opacity="0.65" />
+        </g>
+      </pattern>
+    </defs>
+  </svg>
+
+  <!-- SKJERM 1: STARTMENY -->
+  <section id="setupScreen" class="screen active">
+    <div class="provence-stage">
+      <div class="provence-court" id="provenceCourt">
+        <div class="court-vignette-overlay" aria-hidden="true"></div>
+        <div class="plane-tree-shadows" aria-hidden="true"></div>
+
+        <div class="court-boules-corner" aria-hidden="true">
+          <canvas class="corner-ball-canvas" data-ball-kind="team0" width="44" height="44"></canvas>
+          <canvas class="corner-ball-canvas" data-ball-kind="team1" width="44" height="44"></canvas>
+          <canvas class="corner-ball-canvas" data-ball-kind="jack" width="44" height="44"></canvas>
+        </div>
+
+        <header class="court-header">
+          <h1 class="court-title">Pétanque</h1>
+          <p class="court-subtitle">Velg lag, poeng og bane</p>
+        </header>
+
+        <div class="menu-grid">
+          <div class="top-columns">
+            <div class="choice-panel mode-panel">
+              <label class="choice-label">Spillmodus</label>
+              <div class="mode-vertical" id="modeBtns">
+                <button type="button" class="boule-choice-btn selected" data-val="2p">
+                  <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                  <span>2 spillere (lokalt)</span>
+                </button>
+                <button type="button" class="boule-choice-btn" data-val="ai">
+                  <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                  <span>Mot datamaskin</span>
+                </button>
+                <button type="button" class="boule-choice-btn" data-val="solo">
+                  <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                  <span>Styr begge lag</span>
+                </button>
+                <button type="button" class="boule-choice-btn" data-val="training">
+                  <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                  <span>Trening</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="right-column-stack">
+              <div class="choice-panel" id="teamSizePanel">
+                <label class="choice-label" id="teamSizeLabel">Spillere per lag</label>
+                <div class="size-row" id="sizeBtns">
+                  <button type="button" class="boule-choice-btn selected" data-val="1">
+                    <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                    <span>1 vs 1</span>
+                  </button>
+                  <button type="button" class="boule-choice-btn" data-val="2">
+                    <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                    <span>2 vs 2</span>
+                  </button>
+                  <button type="button" class="boule-choice-btn" data-val="3">
+                    <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                    <span>3 vs 3</span>
+                  </button>
+                </div>
+
+                <div class="training-player-row" id="trainingPlayerBtns"></div>
+              </div>
+
+              <div class="choice-panel" id="targetScorePanel">
+                <label class="choice-label">Poeng for å vinne</label>
+                <div class="points-inline">
+                  <div class="points-switch-track" id="targetSwitch" data-active="13" role="group" aria-label="Poeng for å vinne">
+                    <span class="points-switch-thumb" aria-hidden="true"></span>
+                    <button type="button" class="switch-opt-btn" data-val="5">5</button>
+                    <button type="button" class="switch-opt-btn" data-val="13">13</button>
+                  </div>
+                  <div class="points-caption" id="targetCaption">Full kamp (13 poeng)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="choice-panel">
+            <label class="choice-label">Velg bane</label>
+            <div class="arena-cards" id="arenaBtns">
+              <button type="button" class="arena-card-btn selected" data-val="preix">
+                <svg class="arena-preview-svg" viewBox="0 0 120 76" aria-hidden="true">
+                  <rect x="0" y="0" width="120" height="44" fill="#9cc8e8" />
+                  <rect x="0" y="44" width="120" height="32" fill="#cfa972" />
+                  <circle cx="24" cy="24" r="14" fill="#5f8d4e" />
+                  <rect x="28" y="31" width="26" height="14" rx="3" fill="#c97d4b" />
+                  <polygon points="62,36 106,36 112,44 58,44" fill="#5e86a6" />
+                  <circle cx="105" cy="26" r="11" fill="#4f7b41" />
+                  <circle cx="82" cy="57" r="2.5" fill="#d97a2b" />
+                  <circle cx="89" cy="55" r="4" fill="#c7ccd1" />
+                </svg>
+                <span class="arena-card-meta">
+                  <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                  <span>Preix</span>
+                </span>
+              </button>
+
+              <button type="button" class="arena-card-btn" data-val="la_creche">
+                <svg class="arena-preview-svg" viewBox="0 0 120 76" aria-hidden="true">
+                  <rect x="0" y="0" width="120" height="46" fill="#78b7e6" />
+                  <rect x="0" y="46" width="120" height="30" fill="#d3b27c" />
+                  <rect x="18" y="14" width="76" height="32" fill="#e6cfa5" stroke="#8a6846" stroke-width="1.5" />
+                  <polygon points="15,14 56,5 97,14" fill="#b85d3b" />
+                  <rect x="30" y="23" width="11" height="10" fill="#527b9e" />
+                  <rect x="54" y="23" width="11" height="10" fill="#527b9e" />
+                  <rect x="74" y="23" width="11" height="10" fill="#527b9e" />
+                  <circle cx="106" cy="24" r="11" fill="#558244" />
+                  <circle cx="64" cy="60" r="2.5" fill="#d97a2b" />
+                  <circle cx="71" cy="58" r="4" fill="#c7ccd1" />
+                </svg>
+                <span class="arena-card-meta">
+                  <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                  <span>La Creche</span>
+                </span>
+              </button>
+
+              <button type="button" class="arena-card-btn" data-val="beau_site">
+                <svg class="arena-preview-svg" viewBox="0 0 120 76" aria-hidden="true">
+                  <rect x="0" y="0" width="120" height="46" fill="#2c3e5e" />
+                  <rect x="0" y="46" width="120" height="30" fill="#c9c2b8" />
+                  <rect x="28" y="13" width="66" height="33" fill="#e8d8b5" stroke="#5a3a22" stroke-width="1.2" />
+                  <polygon points="25,13 61,4 97,13" fill="#a85639" />
+                  <rect x="2" y="27" width="25" height="19" rx="2" fill="#b83b2b" />
+                  <rect x="26" y="25" width="24" height="8" fill="#5a82b5" />
+                  <rect x="64" y="28" width="32" height="18" fill="#efe2c4" />
+                  <circle cx="66" cy="60" r="2.5" fill="#d97a2b" />
+                  <circle cx="73" cy="58" r="4" fill="#c7ccd1" />
+                </svg>
+                <span class="arena-card-meta">
+                  <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                  <span>Beau site</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="throwing-circle-wrap">
+          <button type="button" class="throwing-circle-start" id="toDraftBtn">Til laguttak</button>
+        </div>
+
+        <div id="setupError" class="setup-error"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SKJERM 2: LAGUTTAK -->
+  <section id="draftScreen" class="screen">
+    <div class="sub-container">
+      <div class="draft-header">
+        <div>
+          <h2 style="margin:0 0 4px; font-family:'DM Serif Display',serif; font-weight:400; color:var(--selected);">Velg spillere til lagene</h2>
+          <span id="draftInstruction" style="font-weight:700;">Velg spiller 1 for Lag 1 (Rød)</span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="ui-btn" id="resetDraftBtn">Nullstill valg</button>
+          <button type="button" class="ui-btn" id="backToSetupBtn">← Startmeny</button>
+        </div>
+      </div>
+
+      <div class="team-boxes">
+        <div class="team-box">
+          <strong style="color:#ff8a7a;">LAG 1 (Rød stripe)</strong>
+          <div class="team-slots" id="team1Slots"></div>
+        </div>
+        <div class="team-box t2">
+          <strong style="color:#85d0ff;" id="team2Title">LAG 2 (Blå stripe)</strong>
+          <div class="team-slots" id="team2Slots"></div>
+        </div>
+      </div>
+
+      <div class="char-grid" id="charGrid"></div>
+
+      <div style="text-align:center; margin-top:20px;">
+        <button type="button" class="throwing-circle-start" id="startMatchBtn" style="display:none; animation:none;">Start kampen!</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SKJERM 3: SELVE SPILLET -->
+  <section id="gameScreen" class="screen">
+    <div class="sub-container">
+      <div class="game-layout">
+        <div class="hud-bar">
+          <div class="score-pill" id="matchScorePill">
+            <span class="t1-badge">LAG 1: <span id="score1">0</span></span>
+            <span style="color:#777;">|</span>
+            <span class="t2-badge">LAG 2: <span id="score2">0</span></span>
+            <span style="font-size:0.85rem; opacity:0.85; font-weight:600;">(Først til <span id="targetDisplay">13</span>)</span>
+          </div>
+          <div class="score-pill" id="trainingScorePill" style="display:none;">
+            <span style="color:var(--selected);">TRENING – PRØVEKASTING</span>
+          </div>
+          <div class="turn-banner" id="turnBanner">Runde 1: Lag 1 kaster grisen! Hold inne og slipp på banen.</div>
+          <div class="btn-row">
+            <button type="button" class="ui-btn" id="resetTrainingCourtBtn" style="display:none;">Ny runde / rydd bane</button>
+            <button type="button" class="ui-btn" id="quitMatchBtn">Avslutt</button>
+          </div>
+        </div>
+
+        <canvas id="gameCanvas" width="960" height="620"></canvas>
+
+        <div class="bottom-info">
+          <div id="activeCharInfo">Aktiv kaster: -</div>
+          <div id="boulesLeftInfo">Kuler igjen – Lag 1: 3 | Lag 2: 3</div>
+          <div id="closestInfo">Nærmest grisen: Ingen kuler ennå</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODAL FOR RUNDESLUTT / KAMPSEIER -->
+  <div id="roundModal" class="modal-overlay">
+    <div class="modal-box">
+      <h2 id="modalTitle" style="color:var(--selected); margin-top:0;">Runde ferdig!</h2>
+      <p id="modalBody" style="line-height:1.5; font-size:1.05rem;"></p>
+      <button type="button" class="throwing-circle-start" id="modalActionBtn" style="margin-top:16px; animation:none;">Neste runde</button>
+    </div>
+  </div>
+
+<script>
+const SHARED_STATS = {
+  aimLength: 1.0,
+  wobble: 0.0,
+  maxPower: 1.0,
+  arcHeight: 1.0,
+  mass: 1.0
+};
+
+const CHARGE_DURATION_MS = 750;
+const SHORT_CLICK_THRESHOLD_MS = 90;
+
+const FRENCH_PLAYER_IDS = new Set(['didier', 'claudine', 'francoise']);
+
+const BANTER_LINES = {
+  karla: {
+    ut_av_banen: 'Ååå det var synd {kaster}',
+    hindring: 'Tusen takk! {kaster}',
+    langt_unna: 'Tusen takk! {kaster}',
+    feil_dytt: 'E det min tur?'
+  },
+  dina: {
+    ut_av_banen: 'Haha {kaster}',
+    hindring: 'Pass på vinglasset mitt!',
+    langt_unna: 'Synd det {kaster}',
+    feil_dytt: 'Traff du mæ no?'
+  },
+  jan: {
+    ut_av_banen: 'Uffda {kaster}',
+    hindring: 'Ka skjedd?',
+    langt_unna: 'Synd!',
+    feil_dytt: 'Ka skjedd no?'
+  },
+  didier: {
+    ut_av_banen: '',
+    hindring: '',
+    langt_unna: '',
+    feil_dytt: ''
+  },
+  daniel: {
+    ut_av_banen: 'Åja, nei, banen e innafor her den sjø',
+    hindring: 'Hallo da!',
+    langt_unna: 'Ska æ hent brillan dine, {kaster}',
+    feil_dytt: 'Hehe, det var synd {kaster}'
+  },
+  claudine: {
+    ut_av_banen: 'Oooh, cadeau, {kaster}!',
+    hindring: 'attention!',
+    langt_unna: 'attention!',
+    feil_dytt: 'Oooh, cadeau!'
+  },
+  kenneth: {
+    ut_av_banen: 'esje der banen e! hehehe',
+    hindring: 'Det var rart, at du kasta dit',
+    langt_unna: 'Kula e her den! {kaster}',
+    feil_dytt: 'Hehe'
+  },
+  francoise: {
+    ut_av_banen: '',
+    hindring: '',
+    langt_unna: '',
+    feil_dytt: ''
+  }
+};
+
+function formatThrowerLabelForSpeaker(speakerId, throwerName) {
+  if (speakerId === 'karla') {
+    const map = {
+      Dina: 'bestemor',
+      Jan: 'bestefar',
+      Daniel: 'Onkel',
+      Kenneth: 'Pappa'
+    };
+    return map[throwerName] || throwerName;
+  }
+  return throwerName;
+}
+
+const CHARACTERS = [
+  {
+    id: 'karla',
+    name: 'Karla',
+    initials: 'KA',
+    skinColor: '#f8c291',
+    hairColor: '#5c3a21',
+    shirtColor: '#e55039',
+    pantsColor: '#2c3e50',
+    faceImg: 'karla.png',
+    proText: 'Får fulltreffere ingen andre forventer',
+    conText: 'Vet aldri når det er hennes tur',
+    stats: { ...SHARED_STATS }
+  },
+  {
+    id: 'dina',
+    name: 'Dina',
+    initials: 'DI',
+    skinColor: '#fad390',
+    hairColor: '#b7950b',
+    shirtColor: '#78e08f',
+    pantsColor: '#34495e',
+    faceImg: 'dina.png',
+    proText: 'Stabilt høyt nivå',
+    conText: 'Når det først glipper, så glipper det voldsomt',
+    stats: { ...SHARED_STATS }
+  },
+  {
+    id: 'jan',
+    name: 'Jan',
+    initials: 'JA',
+    skinColor: '#f3a683',
+    hairColor: '#95a5a6',
+    shirtColor: '#3dc1d3',
+    pantsColor: '#2c3e50',
+    faceImg: 'jan.png',
+    proText: 'Kjent for å glimte til',
+    conText: 'Hender han skal ordne noe annet først',
+    stats: { ...SHARED_STATS }
+  },
+  {
+    id: 'kenneth',
+    name: 'Kenneth',
+    initials: 'KE',
+    skinColor: '#f6b93b',
+    hairColor: '#4e342e',
+    shirtColor: '#38ada9',
+    pantsColor: '#2c3e50',
+    faceImg: 'kenneth.png',
+    proText: 'Kan absolutt treffe godt',
+    conText: 'Voldsomt opptatt av regler og andres etterlevelse',
+    stats: { ...SHARED_STATS }
+  },
+  {
+    id: 'daniel',
+    name: 'Daniel',
+    initials: 'DA',
+    skinColor: '#f7c59f',
+    hairColor: '#4a3520',
+    shirtColor: '#706fd3',
+    pantsColor: '#2f3640',
+    faceImg: 'daniel.png',
+    proText: 'Når han er i slaget er han ustoppelig',
+    conText: 'og motsatt',
+    stats: { ...SHARED_STATS }
+  },
+  {
+    id: 'claudine',
+    name: 'Claudine',
+    initials: 'CL',
+    skinColor: '#f7d794',
+    hairColor: '#6d4c41',
+    shirtColor: '#cf6a87',
+    pantsColor: '#353b48',
+    faceImg: 'claudine.png',
+    proText: 'Alltid positiv, selv på andres vegne',
+    conText: 'Alltid positiv, selv på andres vegne',
+    stats: { ...SHARED_STATS }
+  },
+  {
+    id: 'didier',
+    name: 'Didier',
+    initials: 'DD',
+    skinColor: '#e58e26',
+    hairColor: '#7f8c8d',
+    shirtColor: '#f5cd79',
+    pantsColor: '#3d3d3d',
+    faceImg: 'didier.png',
+    proText: 'En mester i å klinke',
+    conText: 'Om banen ikke er 100% standard, da snakker vi "bortebane"',
+    stats: { ...SHARED_STATS }
+  },
+  {
+    id: 'francoise',
+    name: 'Francoise',
+    initials: 'FR',
+    skinColor: '#f3c69f',
+    hairColor: '#5d4037',
+    shirtColor: '#e17055',
+    pantsColor: '#2d3436',
+    faceImg: 'francoise.png',
+    proText: 'Lokal legende',
+    conText: 'Hygiene er ikke hans sterke side',
+    stats: { ...SHARED_STATS }
+  }
+];
+
+const ARENAS = {
+  preix: {
+    name: 'Preix',
+    bgImg: 'preix.png',
+    fallbackSky: '#58b1f7',
+    fallbackGround: '#cbb994',
+    fallbackAccent: '#16a085',
+    courtPoly: [
+      { x: 245, y: 400 },
+      { x: 345, y: 392 },
+      { x: 948, y: 382 },
+      { x: 954, y: 542 },
+      { x: 10, y: 530 },
+      { x: 12, y: 448 },
+      { x: 140, y: 422 },
+      { x: 240, y: 416 }
+    ],
+    hardSurfaces: [
+      { id: 'tree_left', name: 'det store treet', x: 132, y: 120, w: 120, h: 298, softFactor: 0.30, allowSquirrelAndLeaves: true, pushDir: 1 },
+      { id: 'car_van', name: 'bilen', x: 155, y: 230, w: 192, h: 162, softFactor: 0.28, allowSquirrelAndLeaves: false, pushDir: 1 },
+      { id: 'tarp_blue', name: 'den blå presenningen', x: 348, y: 274, w: 148, h: 118, softFactor: 0.26, allowSquirrelAndLeaves: false, pushDir: 0 },
+      { id: 'tarp_green', name: 'den grønne presenningen', x: 512, y: 288, w: 106, h: 102, softFactor: 0.26, allowSquirrelAndLeaves: false, pushDir: 0 },
+      { id: 'tree_right', name: 'treet til høyre', x: 912, y: 215, w: 48, h: 175, softFactor: 0.26, allowSquirrelAndLeaves: true, pushDir: -1 }
+    ],
+    windows: []
+  },
+  la_creche: {
+    name: 'La Creche',
+    bgImg: 'lacreche.png',
+    fallbackSky: '#1e90ff',
+    fallbackGround: '#d8c398',
+    fallbackAccent: '#d35400',
+    courtPoly: [
+      { x: 76, y: 342 },
+      { x: 874, y: 348 },
+      { x: 954, y: 382 },
+      { x: 954, y: 582 },
+      { x: 8, y: 582 },
+      { x: 8, y: 382 }
+    ],
+    hardSurfaces: [
+      { id: 'house_wall', name: 'husveggen', x: 96, y: 40, w: 762, h: 304, softFactor: 0.30, allowSquirrelAndLeaves: false, pushDir: 0 },
+      { id: 'tree_right_lc', name: 'treet til høyre', x: 882, y: 120, w: 74, h: 232, softFactor: 0.26, allowSquirrelAndLeaves: true, pushDir: -1 }
+    ],
+    windows: [
+      { id: 'w1', x: 188, y: 170, w: 64, h: 30, broken: false, holeX: 0, holeY: 0 },
+      { id: 'w2', x: 458, y: 256, w: 42, h: 40, broken: false, holeX: 0, holeY: 0 },
+      { id: 'w3', x: 650, y: 256, w: 42, h: 40, broken: false, holeX: 0, holeY: 0 },
+      { id: 'w4', x: 790, y: 256, w: 42, h: 40, broken: false, holeX: 0, holeY: 0 }
+    ]
+  },
+  beau_site: {
+    name: 'Beau site',
+    bgImg: 'beausite.png',
+    fallbackSky: '#2c3e5e',
+    fallbackGround: '#c9c2b8',
+    fallbackAccent: '#a85639',
+    courtPoly: [
+      { x: 120, y: 438 },
+      { x: 855, y: 438 },
+      { x: 958, y: 468 },
+      { x: 958, y: 616 },
+      { x: 2, y: 616 },
+      { x: 2, y: 468 }
+    ],
+    hardSurfaces: [
+      { id: 'red_car', name: 'bilen', x: 0, y: 266, w: 204, h: 176, softFactor: 0.28, allowSquirrelAndLeaves: false, pushDir: 1 },
+      { id: 'hotel_building', name: 'hele bygningen', x: 178, y: 0, w: 682, h: 438, softFactor: 0.30, allowSquirrelAndLeaves: false, pushDir: 0 },
+      { id: 'terrace_wing', name: 'terassen', x: 526, y: 232, w: 416, h: 208, softFactor: 0.28, allowSquirrelAndLeaves: false, pushDir: -1 }
+    ],
+    windows: []
+  }
+};
+
+const THROWER_POS = { x: 480, y: 592 };
+
+const loadedImages = {};
+
+const config = {
+  mode: '2p',
+  teamSize: 1,
+  targetScore: 13,
+  arena: 'preix',
+  trainingPlayerId: CHARACTERS[0].id
+};
+
+let draft = {
+  team1: [],
+  team2: []
+};
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas ? canvas.getContext('2d') : null;
+
+let match = {
+  scores: [0, 0],
+  roundStarterTeam: 0,
+  phase: 'THROW_JACK',
+  activeTeam: 0,
+  teamTurnIndex: [0, 0],
+  boulesRemaining: [[], []],
+  jack: null,
+  boules: [],
+  activeBall: null,
+  leaderBeforeThrow: -1,
+  hitOpponentBoule: false,
+  pointerPos: { x: 480, y: 470 },
+  hasPointer: false,
+  isCharging: false,
+  chargeStartTime: 0,
+  chargeAmount: 0,
+  statusMessage: '',
+  aiTimer: null,
+  bounceMarker: null,
+  cheeringTeam: -1,
+  cheerTimer: 0,
+  leaves: [],
+  squirrel: null,
+  alertBanner: null,
+  banterBubble: null,
+  banterCooldown: 0,
+  dodgingPlayers: {}
+};
+
+function resetChargeState() {
+  match.isCharging = false;
+  match.chargeStartTime = 0;
+  match.chargeAmount = 0;
+}
+
+function getCurrentChargePower() {
+  if (!match.isCharging || !match.chargeStartTime) return match.chargeAmount || 0;
+  const elapsed = performance.now() - match.chargeStartTime;
+  if (elapsed <= SHORT_CLICK_THRESHOLD_MS) return 0;
+  const raw = (elapsed - SHORT_CLICK_THRESHOLD_MS) / (CHARGE_DURATION_MS - SHORT_CLICK_THRESHOLD_MS);
+  return Math.max(0, Math.min(1, raw));
+}
+
+function drawBallToContext(targetCtx, b) {
+  if (!targetCtx || !b || b.disappeared) return;
+  const scale = b.scaleFactor || 1;
+  const alpha = b.fadeAlpha !== undefined ? b.fadeAlpha : 1;
+  const r = b.radius * scale;
+  const liftY = b.inAir ? (b.z || 0) * 0.95 : 0;
+  const drawY = b.y - liftY;
+  const spin = b.spinAngle || 0;
+
+  targetCtx.save();
+  targetCtx.globalAlpha = alpha;
+
+  const shadowGrad = targetCtx.createRadialGradient(b.x, b.y + 3, r * 0.15, b.x, b.y + 3, r * 1.15);
+  shadowGrad.addColorStop(0, 'rgba(20, 16, 10, 0.34)');
+  shadowGrad.addColorStop(1, 'rgba(20, 16, 10, 0)');
+  targetCtx.fillStyle = shadowGrad;
+  targetCtx.beginPath();
+  targetCtx.ellipse(b.x, b.y + 3, r * 1.05, r * 0.65, 0, 0, Math.PI * 2);
+  targetCtx.fill();
+
+  const grad = targetCtx.createRadialGradient(
+    b.x - r * 0.32,
+    drawY - r * 0.34,
+    r * 0.12,
+    b.x,
+    drawY,
+    r
+  );
+
+  let strokeCol = 'rgba(30, 26, 22, 0.62)';
+  if (b.isJack) {
+    grad.addColorStop(0, '#ffeaa7');
+    grad.addColorStop(0.55, '#e59f24');
+    grad.addColorStop(1, '#9b5e12');
+    strokeCol = 'rgba(65, 38, 8, 0.65)';
+  } else if (b.team === 0) {
+    grad.addColorStop(0, '#ff8a7a');
+    grad.addColorStop(0.55, '#d63018');
+    grad.addColorStop(1, '#7c1709');
+    strokeCol = 'rgba(42, 12, 8, 0.62)';
+  } else {
+    grad.addColorStop(0, '#85d0ff');
+    grad.addColorStop(0.55, '#0984d4');
+    grad.addColorStop(1, '#064575');
+    strokeCol = 'rgba(10, 28, 45, 0.62)';
+  }
+
+  targetCtx.fillStyle = grad;
+  targetCtx.strokeStyle = strokeCol;
+  targetCtx.lineWidth = 1.4;
+  targetCtx.beginPath();
+  targetCtx.arc(b.x, drawY, r, 0, Math.PI * 2);
+  targetCtx.fill();
+  targetCtx.stroke();
+
+  targetCtx.save();
+  targetCtx.translate(b.x, drawY);
+  targetCtx.rotate(spin);
+  targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+  targetCtx.lineWidth = 1.1;
+  targetCtx.beginPath();
+  targetCtx.arc(0, 0, r * 0.62, -0.5, 0.8);
+  targetCtx.stroke();
+  targetCtx.restore();
+
+  targetCtx.restore();
+}
+
+function renderMenuBalls() {
+  document.querySelectorAll('.corner-ball-canvas').forEach(c => {
+    const cctx = c.getContext('2d');
+    if (!cctx) return;
+    cctx.clearRect(0, 0, c.width, c.height);
+    const kind = c.dataset.ballKind;
+    drawBallToContext(cctx, {
+      x: c.width * 0.5,
+      y: c.height * 0.5 - 1,
+      radius: kind === 'jack' ? 8.5 : 13.5,
+      isJack: kind === 'jack',
+      team: kind === 'team1' ? 1 : 0,
+      inAir: false,
+      spinAngle: kind === 'team1' ? 0.6 : -0.35
+    });
+  });
+
+  document.querySelectorAll('.ball-pip-canvas').forEach(c => {
+    const cctx = c.getContext('2d');
+    if (!cctx) return;
+    cctx.clearRect(0, 0, c.width, c.height);
+    drawBallToContext(cctx, {
+      x: c.width * 0.5,
+      y: c.height * 0.5 - 0.5,
+      radius: 7.5,
+      isJack: false,
+      team: 0,
+      inAir: false,
+      spinAngle: 0.2
+    });
+  });
+}
+
+function renderTrainingPlayerButtons() {
+  const container = document.getElementById('trainingPlayerBtns');
+  if (!container) return;
+  container.innerHTML = '';
+
+  CHARACTERS.forEach(char => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'boule-choice-btn training-player-btn' + (char.id === config.trainingPlayerId ? ' selected' : '');
+    btn.dataset.playerId = char.id;
+    btn.innerHTML = `
+      <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+      <span>${char.name}</span>
+    `;
+    btn.addEventListener('click', () => {
+      config.trainingPlayerId = char.id;
+      container.querySelectorAll('.training-player-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      showSetupError('');
+    });
+    container.appendChild(btn);
+  });
+
+  renderMenuBalls();
+}
+
+function showSetupError(msg) {
+  const errEl = document.getElementById('setupError');
+  if (!errEl) return;
+  errEl.textContent = msg;
+  errEl.style.display = msg ? 'block' : 'none';
+}
+
+function updateTargetSwitchUI() {
+  const track = document.getElementById('targetSwitch');
+  const caption = document.getElementById('targetCaption');
+  if (track) track.dataset.active = String(config.targetScore);
+  if (caption) {
+    caption.textContent = config.mode === 'training'
+      ? 'Fri prøvekasting (ingen poenggrense)'
+      : (config.targetScore === 5
+        ? 'Rask kamp (5 poeng)'
+        : 'Full kamp (13 poeng)');
+  }
+}
+
+function syncTrainingModeUI() {
+  const isTraining = config.mode === 'training';
+  const sizeLabel = document.getElementById('teamSizeLabel');
+  const sizeBtnsRow = document.getElementById('sizeBtns');
+  const playerBtnsRow = document.getElementById('trainingPlayerBtns');
+  const targetPanel = document.getElementById('targetScorePanel');
+  const startBtn = document.getElementById('toDraftBtn');
+
+  if (sizeLabel) {
+    sizeLabel.textContent = isTraining ? 'Velg spiller' : 'Spillere per lag';
+  }
+  if (sizeBtnsRow) {
+    sizeBtnsRow.classList.toggle('hidden', isTraining);
+  }
+  if (playerBtnsRow) {
+    playerBtnsRow.classList.toggle('active', isTraining);
+  }
+  if (targetPanel) {
+    targetPanel.classList.toggle('is-disabled', isTraining);
+    targetPanel.setAttribute('aria-disabled', String(isTraining));
+  }
+  if (startBtn) {
+    startBtn.textContent = isTraining ? 'Start trening' : 'Til laguttak';
+  }
+  updateTargetSwitchUI();
+}
+
+function preloadAssetsSafely() {
+  const allSrcs = [
+    ...CHARACTERS.map(c => c.faceImg),
+    ...Object.values(ARENAS).map(a => a.bgImg)
+  ].filter(Boolean);
+
+  allSrcs.forEach(src => {
+    if (loadedImages[src]) return;
+    try {
+      const img = new Image();
+      img.src = src;
+      loadedImages[src] = img;
+    } catch (e) {
+      // Ignorer hvis et bilde ikke kan lastes; reservegrafikk tar over
+    }
+  });
+}
+
+function showCanvasAlert(text, duration = 140) {
+  match.alertBanner = { text, timer: duration };
+}
+
+function getSidelineSpotsForTeam(team) {
+  return team === 0
+    ? [
+        { x: 46, y: 455 },
+        { x: 46, y: 505 },
+        { x: 46, y: 555 }
+      ]
+    : [
+        { x: 914, y: 455 },
+        { x: 914, y: 505 },
+        { x: 914, y: 555 }
+      ];
+}
+
+function getDodgeShoutForCharacter(char) {
+  return FRENCH_PLAYER_IDS.has(char.id) ? 'Attention!!!' : 'Hallo!? Pass på!';
+}
+
+function checkOpponentDodgeTriggers() {
+  if (config.mode === 'training') return;
+  const b = match.activeBall;
+  if (!b || b.disappeared) return;
+
+  const oppTeam = b.team === 0 ? 1 : 0;
+  const activeChar = getActiveCharacter();
+  const roster = oppTeam === 0 ? draft.team1 : draft.team2;
+  const others = roster.filter((c, idx) => !(match.activeTeam === oppTeam && idx === match.teamTurnIndex[oppTeam] && c.id === activeChar.id));
+  const spots = getSidelineSpotsForTeam(oppTeam);
+
+  others.forEach((char, idx) => {
+    const existing = match.dodgingPlayers[char.id];
+    if (existing && existing.timer > 0) return;
+
+    const spot = spots[idx % spots.length];
+    const distNow = Math.hypot(b.x - spot.x, b.y - spot.y);
+    const futureX = b.x + (b.vx || 0) * 6;
+    const futureY = b.y + (b.vy || 0) * 6;
+    const distFuture = Math.hypot(futureX - spot.x, futureY - spot.y);
+
+    if (distNow < 82 || distFuture < 72) {
+      const shout = getDodgeShoutForCharacter(char);
+      match.dodgingPlayers[char.id] = {
+        timer: 64,
+        maxTimer: 64,
+        dir: oppTeam === 0 ? -1 : 1,
+        shout
+      };
+      match.banterBubble = {
+        text: shout,
+        speakerName: char.name,
+        team: oppTeam,
+        timer: 110
+      };
+    }
+  });
+}
+
+function maybeTriggerOpponentBanter(throwerTeam, throwerName, banterKey, isJackThrow = false) {
+  if (config.mode === 'training') return;
+  if (isJackThrow) return;
+  if (!banterKey) return;
+  if (banterKey === 'ut_av_banen' && match.activeBall?.eventType === 'hard_surface') return;
+  if (match.banterCooldown > 0) return;
+
+  const oppTeam = throwerTeam === 0 ? 1 : 0;
+  const oppRoster = oppTeam === 0 ? draft.team1 : draft.team2;
+  const candidates = oppRoster.filter(c => {
+    const rawLine = BANTER_LINES[c.id]?.[banterKey];
+    return typeof rawLine === 'string' && rawLine.trim().length > 0;
+  });
+
+  if (candidates.length === 0) return;
+
+  const chance = banterKey === 'feil_dytt' ? 0.75 : 0.45;
+  if (Math.random() > chance) return;
+
+  const speaker = candidates[Math.floor(Math.random() * candidates.length)];
+  const rawTemplate = BANTER_LINES[speaker.id][banterKey];
+  const throwerLabel = formatThrowerLabelForSpeaker(speaker.id, throwerName);
+  const line = rawTemplate.replaceAll('{kaster}', throwerLabel);
+
+  match.banterBubble = {
+    text: line,
+    speakerName: speaker.name,
+    team: oppTeam,
+    timer: 165
+  };
+  match.banterCooldown = 2;
+}
+
+function getCurrentArena() {
+  return ARENAS[config.arena] || ARENAS.preix;
+}
+
+function pointInPolygon(px, py, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const xi = poly[i].x, yi = poly[i].y;
+    const xj = poly[j].x, yj = poly[j].y;
+    const intersect = ((yi > py) !== (yj > py)) &&
+      (px < (xj - xi) * (py - yi) / ((yj - yi) || 1e-6) + xi);
+    if (intersect) inside = !inside;
+  }
+  return inside;
+}
+
+function closestPointOnSegment(px, py, ax, ay, bx, by) {
+  const abx = bx - ax;
+  const aby = by - ay;
+  const abLenSq = abx * abx + aby * aby;
+  if (abLenSq === 0) return { x: ax, y: ay };
+  const t = Math.max(0, Math.min(1, ((px - ax) * abx + (py - ay) * aby) / abLenSq));
+  return { x: ax + t * abx, y: ay + t * aby };
+}
+
+function getPolygonCentroid(poly) {
+  let sx = 0, sy = 0;
+  for (const p of poly) {
+    sx += p.x;
+    sy += p.y;
+  }
+  return { x: sx / poly.length, y: sy / poly.length };
+}
+
+function clampPointToCourt(x, y, poly, margin = 12) {
+  const centroid = getPolygonCentroid(poly);
+  const insetPoly = poly.map(p => {
+    const dx = centroid.x - p.x;
+    const dy = centroid.y - p.y;
+    const len = Math.hypot(dx, dy) || 1;
+    return {
+      x: p.x + (dx / len) * margin,
+      y: p.y + (dy / len) * margin
+    };
+  });
+
+  if (pointInPolygon(x, y, insetPoly)) {
+    return { x, y };
+  }
+
+  let bestPt = insetPoly[0];
+  let bestDist = Infinity;
+  for (let i = 0; i < insetPoly.length; i++) {
+    const a = insetPoly[i];
+    const b = insetPoly[(i + 1) % insetPoly.length];
+    const pt = closestPointOnSegment(x, y, a.x, a.y, b.x, b.y);
+    const d = Math.hypot(x - pt.x, y - pt.y);
+    if (d < bestDist) {
+      bestDist = d;
+      bestPt = pt;
+    }
+  }
+  return bestPt;
+}
+
+function spawnTreeLeaves(surface, count = 6) {
+  for (let i = 0; i < count; i++) {
+    match.leaves.push({
+      x: surface.x + surface.w * (0.15 + Math.random() * 0.7),
+      y: surface.y + surface.h * (0.15 + Math.random() * 0.45),
+      vx: (Math.random() - 0.5) * 0.9,
+      vy: 0.9 + Math.random() * 1.1,
+      swayPhase: Math.random() * Math.PI * 2,
+      rot: Math.random() * Math.PI * 2,
+      color: Math.random() > 0.4 ? '#6ab04c' : '#badc58',
+      life: 130
+    });
+  }
+}
+
+function spawnSquirrelFromTree(surface) {
+  const runDir = surface.pushDir !== 0 ? surface.pushDir : 1;
+  match.squirrel = {
+    x: surface.x + surface.w * 0.5,
+    y: surface.y + surface.h * 0.45,
+    vy: 2.4,
+    vx: 0,
+    runDir,
+    groundY: Math.min(525, surface.y + surface.h + 25),
+    onGround: false,
+    hopPhase: 0,
+    life: 240
+  };
+}
+
+function triggerOpponentCheer(throwerTeam) {
+  if (config.mode === 'training') return;
+  match.cheeringTeam = throwerTeam === 0 ? 1 : 0;
+  match.cheerTimer = 46;
+}
+
+function showScreen(id) {
+  resetChargeState();
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(id);
+  if (target) {
+    target.classList.add('active');
+  } else {
+    throw new Error(`Fant ikke skjermen "${id}"`);
+  }
+}
+
+function renderDraft() {
+  const size = Number(config.teamSize) || 1;
+  const t2Label = config.mode === 'ai' ? 'LAG 2 (Blå stripe - AI)' : 'LAG 2 (Blå stripe)';
+  const t2TitleEl = document.getElementById('team2Title');
+  if (t2TitleEl) t2TitleEl.textContent = t2Label;
+
+  const instr = document.getElementById('draftInstruction');
+  const startBtn = document.getElementById('startMatchBtn');
+
+  if (draft.team1.length < size) {
+    if (instr) {
+      instr.textContent = `Velg spiller ${draft.team1.length + 1} av ${size} for LAG 1 (Rød)`;
+      instr.style.color = '#ff8a7a';
+    }
+    if (startBtn) startBtn.style.display = 'none';
+  } else if (draft.team2.length < size) {
+    const who = config.mode === 'ai' ? 'motstander (AI)' : 'LAG 2 (Blå)';
+    if (instr) {
+      instr.textContent = `Velg spiller ${draft.team2.length + 1} av ${size} for ${who}`;
+      instr.style.color = '#85d0ff';
+    }
+    if (startBtn) startBtn.style.display = 'none';
+  } else {
+    if (instr) {
+      instr.textContent = 'Begge lag er klare!';
+      instr.style.color = '#8ef09b';
+    }
+    if (startBtn) startBtn.style.display = 'inline-block';
+  }
+
+  ['team1Slots', 'team2Slots'].forEach((elId, idx) => {
+    const container = document.getElementById(elId);
+    if (!container) return;
+    container.innerHTML = '';
+    const list = idx === 0 ? draft.team1 : draft.team2;
+    for (let i = 0; i < size; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'slot' + (list[i] ? ' filled' : '');
+      if (list[i]) {
+        slot.innerHTML = `<strong>${list[i].name}</strong><br><span style="font-size:0.75rem;opacity:0.8;">Spiller ${i + 1}</span>`;
+      } else {
+        slot.textContent = `Ledig plass ${i + 1}`;
+      }
+      container.appendChild(slot);
+    }
+  });
+
+  const grid = document.getElementById('charGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  const pickedIds = new Set([...draft.team1, ...draft.team2].map(c => c.id));
+
+  CHARACTERS.forEach(char => {
+    const isPicked = pickedIds.has(char.id);
+    const card = document.createElement('div');
+    card.className = 'char-card' + (isPicked ? ' picked' : '');
+
+    const avatarHtml = char.faceImg
+      ? `<img src="${char.faceImg}" alt="${char.name}">`
+      : char.initials;
+
+    card.innerHTML = `
+      <div>
+        <div class="char-top">
+          <div class="avatar-preview" style="background:${char.skinColor};">${avatarHtml}</div>
+          <div>
+            <strong style="font-size:1.05rem;">${char.name}</strong>
+          </div>
+        </div>
+        <div class="trait pro">+ ${char.proText}</div>
+        <div class="trait con">- ${char.conText}</div>
+      </div>
+    `;
+
+    if (!isPicked) {
+      card.addEventListener('click', () => {
+        if (draft.team1.length < size) {
+          draft.team1.push(char);
+        } else if (draft.team2.length < size) {
+          draft.team2.push(char);
+        }
+        renderDraft();
+      });
+    }
+
+    grid.appendChild(card);
+  });
+}
+
+function getActiveCharacter() {
+  if (config.mode === 'training') {
+    return CHARACTERS.find(c => c.id === config.trainingPlayerId) || CHARACTERS[0];
+  }
+  const teamArr = match.activeTeam === 0 ? draft.team1 : draft.team2;
+  const idx = match.teamTurnIndex[match.activeTeam] || 0;
+  return teamArr[idx] || CHARACTERS[0];
+}
+
+function advancePlayerInTeam(team) {
+  const rem = match.boulesRemaining[team];
+  if (!rem || rem.every(n => n === 0)) return;
+  let next = (match.teamTurnIndex[team] + 1) % config.teamSize;
+  let guard = 0;
+  while (rem[next] === 0 && guard < config.teamSize + 1) {
+    next = (next + 1) % config.teamSize;
+    guard++;
+  }
+  match.teamTurnIndex[team] = next;
+}
+
+function getDistancesToJack() {
+  if (!match.jack) return { bestT1: Infinity, bestT2: Infinity, leader: -1 };
+  let bestT1 = Infinity, bestT2 = Infinity;
+
+  match.boules.forEach(b => {
+    const d = Math.hypot(b.x - match.jack.x, b.y - match.jack.y);
+    if (b.team === 0 && d < bestT1) bestT1 = d;
+    if (b.team === 1 && d < bestT2) bestT2 = d;
+  });
+
+  let leader = -1;
+  if (bestT1 < bestT2) leader = 0;
+  else if (bestT2 < bestT1) leader = 1;
+
+  return { bestT1, bestT2, leader };
+}
+
+function updateHUD() {
+  const isTraining = config.mode === 'training';
+  const matchPill = document.getElementById('matchScorePill');
+  const trainingPill = document.getElementById('trainingScorePill');
+  const resetTrainingBtn = document.getElementById('resetTrainingCourtBtn');
+
+  if (matchPill) matchPill.style.display = isTraining ? 'none' : 'flex';
+  if (trainingPill) trainingPill.style.display = isTraining ? 'flex' : 'none';
+  if (resetTrainingBtn) resetTrainingBtn.style.display = isTraining ? 'inline-block' : 'none';
+
+  const s1 = document.getElementById('score1');
+  const s2 = document.getElementById('score2');
+  const tb = document.getElementById('turnBanner');
+  if (s1) s1.textContent = match.scores[0];
+  if (s2) s2.textContent = match.scores[1];
+  if (tb) tb.textContent = match.statusMessage;
+
+  const char = getActiveCharacter();
+  const activeCharEl = document.getElementById('activeCharInfo');
+  if (activeCharEl) {
+    activeCharEl.innerHTML = isTraining
+      ? `Treningsspiller: <strong>${char.name}</strong> (${getCurrentArena().name})`
+      : `Aktiv kaster: <strong>${char.name}</strong> (Lag ${match.activeTeam + 1})`;
+  }
+
+  const boulesEl = document.getElementById('boulesLeftInfo');
+  if (boulesEl) {
+    if (isTraining) {
+      boulesEl.textContent = `Kastede kuler på banen: ${match.boules.length} (fri prøvekasting)`;
+    } else {
+      const t1Left = (match.boulesRemaining[0] || []).reduce((a, b) => a + b, 0);
+      const t2Left = (match.boulesRemaining[1] || []).reduce((a, b) => a + b, 0);
+      boulesEl.textContent = `Kuler igjen – Lag 1: ${t1Left} | Lag 2: ${t2Left}`;
+    }
+  }
+
+  const closestEl = document.getElementById('closestInfo');
+  if (closestEl) {
+    if (!match.jack) {
+      closestEl.textContent = 'Grisen er ikke kastet ennå';
+    } else if (match.boules.length === 0) {
+      closestEl.textContent = 'Ingen kuler på banen ennå';
+    } else if (isTraining) {
+      let minD = Infinity;
+      match.boules.forEach(b => {
+        const d = Math.hypot(b.x - match.jack.x, b.y - match.jack.y);
+        if (d < minD) minD = d;
+      });
+      closestEl.innerHTML = `Nærmeste kule: <strong>${Math.round(minD)} px</strong> fra grisen`;
+    } else {
+      const { leader } = getDistancesToJack();
+      if (leader === -1) {
+        closestEl.textContent = 'Nærmest grisen: Ingen kuler på banen';
+      } else {
+        closestEl.innerHTML = `Nærmest grisen: <strong style="color:${leader === 0 ? '#ff8a7a' : '#85d0ff'}">Lag ${leader + 1}</strong>`;
+      }
+    }
+  }
+}
+
+function finishRound() {
+  resetChargeState();
+  match.phase = 'ROUND_OVER';
+  const { bestT1, bestT2, leader } = getDistancesToJack();
+
+  let points = 0;
+  let summary = '';
+
+  if (!match.jack) {
+    summary = 'Ingen gris på banen denne runden. Ingen poeng.';
+  } else if (leader === 0) {
+    points = match.boules.filter(b => b.team === 0 && Math.hypot(b.x - match.jack.x, b.y - match.jack.y) < bestT2).length;
+    match.scores[0] += points;
+    match.roundStarterTeam = 0;
+    summary = `<strong>Lag 1 (Rød)</strong> ligger nærmest grisen og får <strong>${points} poeng</strong>!`;
+  } else if (leader === 1) {
+    points = match.boules.filter(b => b.team === 1 && Math.hypot(b.x - match.jack.x, b.y - match.jack.y) < bestT1).length;
+    match.scores[1] += points;
+    match.roundStarterTeam = 1;
+    summary = `<strong>Lag 2 (Blå)</strong> ligger nærmest grisen og får <strong>${points} poeng</strong>!`;
+  } else {
+    summary = 'Helt uavgjort avstand! Ingen poeng denne runden.';
+  }
+
+  updateHUD();
+
+  const modal = document.getElementById('roundModal');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  const btn = document.getElementById('modalActionBtn');
+
+  if (match.scores[0] >= config.targetScore || match.scores[1] >= config.targetScore) {
+    match.phase = 'MATCH_OVER';
+    const winner = match.scores[0] >= config.targetScore ? 'LAG 1 (Rød)' : 'LAG 2 (Blå)';
+    title.textContent = `SEIER TIL ${winner}!`;
+    body.innerHTML = `${summary}<br><br>Sluttstilling: <strong>${match.scores[0]} – ${match.scores[1]}</strong>`;
+    btn.textContent = 'Spill på nytt (til meny)';
+    btn.onclick = () => {
+      modal.classList.remove('active');
+      showScreen('setupScreen');
+    };
+  } else {
+    title.textContent = 'Runde ferdig!';
+    body.innerHTML = `${summary}<br><br>Stillingen er nå <strong>${match.scores[0]} – ${match.scores[1]}</strong>.<br>Lag ${match.roundStarterTeam + 1} kaster grisen i neste runde.`;
+    btn.textContent = 'Start neste runde';
+    btn.onclick = () => {
+      modal.classList.remove('active');
+      startRound();
+    };
+  }
+
+  modal.classList.add('active');
+}
+
+function determineNextTurn(overrideStatus = null) {
+  resetChargeState();
+  if (config.mode === 'training') {
+    const char = getActiveCharacter();
+    match.activeTeam = 0;
+    match.phase = match.jack ? 'THROW_BOULE' : 'THROW_JACK';
+    const baseMsg = match.jack
+      ? `Trening med ${char.name}: prøvekast kuler på banen!`
+      : `Trening med ${char.name}: kast grisen først!`;
+    match.statusMessage = overrideStatus ? `${overrideStatus} — ${baseMsg}` : baseMsg;
+    updateHUD();
+    return;
+  }
+
+  const t1Left = (match.boulesRemaining[0] || []).reduce((a, b) => a + b, 0);
+  const t2Left = (match.boulesRemaining[1] || []).reduce((a, b) => a + b, 0);
+
+  if (t1Left === 0 && t2Left === 0) {
+    finishRound();
+    return;
+  }
+
+  if (t1Left === 0) {
+    match.activeTeam = 1;
+  } else if (t2Left === 0) {
+    match.activeTeam = 0;
+  } else {
+    const { leader } = getDistancesToJack();
+    if (leader === 0) match.activeTeam = 1;
+    else if (leader === 1) match.activeTeam = 0;
+    else match.activeTeam = match.roundStarterTeam;
+  }
+
+  if (match.boulesRemaining[match.activeTeam][match.teamTurnIndex[match.activeTeam]] === 0) {
+    advancePlayerInTeam(match.activeTeam);
+  }
+
+  match.phase = 'THROW_BOULE';
+  const char = getActiveCharacter();
+  const nextText = `Lag ${match.activeTeam + 1} (${char.name}) sin tur! Hold inne og slipp på banen.`;
+  match.statusMessage = overrideStatus ? `${overrideStatus} — ${nextText}` : nextText;
+  updateHUD();
+  maybeTriggerAI();
+}
+
+function maybeTriggerAI() {
+  if (config.mode !== 'ai' || match.activeTeam !== 1) return;
+  if (match.phase !== 'THROW_JACK' && match.phase !== 'THROW_BOULE') return;
+
+  clearTimeout(match.aiTimer);
+  match.aiTimer = setTimeout(() => {
+    const poly = getCurrentArena().courtPoly;
+    if (match.phase === 'THROW_JACK') {
+      const target = clampPointToCourt(
+        260 + Math.random() * 460,
+        460 + Math.random() * 75,
+        poly,
+        24
+      );
+      launchBallTowardPoint(target.x, target.y, true, 0.25 + Math.random() * 0.25);
+    } else if (match.jack) {
+      const aiPower = 0.2 + Math.random() * 0.65;
+      const target = clampPointToCourt(
+        match.jack.x + (Math.random() - 0.5) * 34,
+        match.jack.y + (Math.random() - 0.5) * 24,
+        poly,
+        16
+      );
+      launchBallTowardPoint(target.x, target.y, false, aiPower);
+    }
+  }, 850);
+}
+
+function startRound() {
+  resetChargeState();
+  if (config.mode === 'training') {
+    const char = getActiveCharacter();
+    match.boulesRemaining = [[999], [999]];
+    match.teamTurnIndex = [0, 0];
+    match.activeTeam = 0;
+    match.phase = 'THROW_JACK';
+    match.jack = null;
+    match.boules = [];
+    match.activeBall = null;
+    match.leaderBeforeThrow = -1;
+    match.hitOpponentBoule = false;
+    match.hasPointer = false;
+    match.bounceMarker = null;
+    match.cheeringTeam = -1;
+    match.cheerTimer = 0;
+    match.banterBubble = null;
+    match.banterCooldown = 0;
+    match.dodgingPlayers = {};
+    match.statusMessage = `Trening med ${char.name}: kast grisen først! Hold inne og slipp på banen.`;
+    updateHUD();
+    return;
+  }
+
+  const boulesPerPlayer = config.teamSize === 3 ? 2 : 3;
+  match.boulesRemaining = [
+    Array(config.teamSize).fill(boulesPerPlayer),
+    Array(config.teamSize).fill(boulesPerPlayer)
+  ];
+  match.teamTurnIndex = [0, 0];
+  match.activeTeam = match.roundStarterTeam;
+  match.phase = 'THROW_JACK';
+  match.jack = null;
+  match.boules = [];
+  match.activeBall = null;
+  match.leaderBeforeThrow = -1;
+  match.hitOpponentBoule = false;
+  match.hasPointer = false;
+  match.bounceMarker = null;
+  match.cheeringTeam = -1;
+  match.cheerTimer = 0;
+  match.banterBubble = null;
+  match.banterCooldown = 0;
+  match.dodgingPlayers = {};
+  match.statusMessage = `Lag ${match.activeTeam + 1} kaster grisen! Hold inne og slipp på banen.`;
+
+  updateHUD();
+  maybeTriggerAI();
+}
+
+function startMatch() {
+  match.scores = [0, 0];
+  match.roundStarterTeam = 0;
+  Object.values(ARENAS).forEach(a => {
+    a.windows.forEach(w => { w.broken = false; w.holeX = 0; w.holeY = 0; });
+  });
+  match.leaves = [];
+  match.squirrel = null;
+  match.alertBanner = null;
+  match.banterBubble = null;
+  match.dodgingPlayers = {};
+  const targetEl = document.getElementById('targetDisplay');
+  if (targetEl) targetEl.textContent = config.targetScore;
+  startRound();
+}
+
+function checkWindowHit(x, y) {
+  const arena = getCurrentArena();
+  for (const win of arena.windows) {
+    if (!win.broken && x >= win.x - 4 && x <= win.x + win.w + 4 && y >= win.y - 4 && y <= win.y + win.h + 4) {
+      return win;
+    }
+  }
+  return null;
+}
+
+function checkHardSurfaceHit(x, y) {
+  const arena = getCurrentArena();
+  for (const surface of arena.hardSurfaces) {
+    if (x >= surface.x && x <= surface.x + surface.w && y >= surface.y && y <= surface.y + surface.h) {
+      return surface;
+    }
+  }
+  return null;
+}
+
+function classifyTarget(targetX, targetY) {
+  const arena = getCurrentArena();
+  const poly = arena.courtPoly;
+
+  const hitWin = checkWindowHit(targetX, targetY);
+  if (hitWin) return { kind: 'window', win: hitWin };
+
+  const hitSurface = checkHardSurfaceHit(targetX, targetY);
+  if (hitSurface) return { kind: 'hard_surface', surface: hitSurface };
+
+  if (pointInPolygon(targetX, targetY, poly)) return { kind: 'court' };
+
+  return { kind: 'void' };
+}
+
+function computeAimPreview(power = 0) {
+  const arena = getCurrentArena();
+  const poly = arena.courtPoly;
+  const px = match.pointerPos.x;
+  const py = match.pointerPos.y;
+  const info = classifyTarget(px, py);
+  const clamped = clampPointToCourt(px, py, poly, 16);
+
+  return {
+    info,
+    landingX: clamped.x,
+    landingY: clamped.y,
+    rawX: px,
+    rawY: py,
+    power
+  };
+}
+
+function launchBallTowardPoint(targetX, targetY, isJack, power = 0) {
+  const p = Math.max(0, Math.min(1, Number(power) || 0));
+  const char = getActiveCharacter();
+  const arena = getCurrentArena();
+  const poly = arena.courtPoly;
+  const info = classifyTarget(targetX, targetY);
+  const clamped = clampPointToCourt(targetX, targetY, poly, 16);
+
+  if (match.banterCooldown > 0) match.banterCooldown--;
+  match.leaderBeforeThrow = getDistancesToJack().leader;
+  match.hitOpponentBoule = false;
+
+  const dx = targetX - THROWER_POS.x;
+  const dy = targetY - THROWER_POS.y;
+  const baseDist = Math.max(50, Math.hypot(dx, dy));
+  const angle = Math.atan2(dy, dx);
+
+  // Tydelig forskjell mellom kort klikk (p = 0) og oppladet klink (p = 1)
+  const reachMultiplier = 0.72 + p * 0.65;
+  const effectiveDist = baseDist * reachMultiplier;
+  const isHardThrow = p >= 0.55 || effectiveDist > 350;
+
+  let hasRebound = false;
+  let willDisappear = false;
+  let reboundX = clamped.x;
+  let reboundY = clamped.y;
+  let reboundFactor = 0.25;
+  let eventType = 'normal';
+  let eventMeta = null;
+
+  if (info.kind === 'window') {
+    hasRebound = true;
+    reboundFactor = 0.28 + p * 0.22;
+    eventType = 'window';
+    eventMeta = { win: info.win, hitX: targetX, hitY: targetY };
+    const reboundPt = clampPointToCourt(targetX + (Math.random() - 0.5) * 28, clamped.y + 34, poly, 18);
+    reboundX = reboundPt.x;
+    reboundY = reboundPt.y;
+  } else if (info.kind === 'hard_surface') {
+    hasRebound = true;
+    reboundFactor = (info.surface.softFactor || 0.26) + p * 0.22;
+    eventType = 'hard_surface';
+    eventMeta = { surface: info.surface, isHardThrow };
+    const pushX = info.surface.pushDir !== 0
+      ? (info.surface.pushDir > 0 ? Math.max(clamped.x, info.surface.x + info.surface.w + 30) : Math.min(clamped.x, info.surface.x - 30))
+      : targetX + (Math.random() - 0.5) * 24;
+    const reboundPt = clampPointToCourt(pushX, Math.max(clamped.y + 24, targetY + 38), poly, 18);
+    reboundX = reboundPt.x;
+    reboundY = reboundPt.y;
+  } else if (info.kind === 'void') {
+    willDisappear = true;
+    eventType = 'void';
+  } else {
+    if (!isJack && match.jack) {
+      const distToJack = Math.hypot(clamped.x - match.jack.x, clamped.y - match.jack.y);
+      if (distToJack > 225) eventType = 'langt_unna';
+    }
+  }
+
+  let destX = THROWER_POS.x + Math.cos(angle) * effectiveDist;
+  let destY = THROWER_POS.y + Math.sin(angle) * effectiveDist;
+
+  if (willDisappear) {
+    destX = THROWER_POS.x + Math.cos(angle) * (baseDist * (0.95 + p * 0.45));
+    destY = THROWER_POS.y + Math.sin(angle) * (baseDist * (0.95 + p * 0.45));
+  } else if (!hasRebound) {
+    const pt = clampPointToCourt(destX, destY, poly, 16);
+    destX = pt.x;
+    destY = pt.y;
+  }
+
+  const legDx = destX - THROWER_POS.x;
+  const legDy = destY - THROWER_POS.y;
+  const dist = Math.max(40, Math.hypot(legDx, legDy));
+
+  // Lav kraft bruker flere frames (rolig og lavt), høy kraft bruker færre frames (raskt og direkte)
+  const framesToFirst = willDisappear
+    ? Math.max(12, Math.min(34, Math.round(28 - p * 14)))
+    : Math.max(11, Math.min(36, Math.round((dist / 10) * (1.25 - p * 0.55))));
+
+  const gravity = 0.34;
+  const desiredApex = willDisappear
+    ? 14 + p * 34
+    : 5 + p * 34 + dist * 0.015;
+  const startZ = hasRebound ? 6 : 0;
+  const vz = ((desiredApex - startZ) + 0.5 * gravity * Math.pow(framesToFirst * 0.5, 2)) / (framesToFirst * 0.5);
+
+  match.activeBall = {
+    isJack,
+    team: match.activeTeam,
+    ownerName: char.name,
+    x: THROWER_POS.x,
+    y: THROWER_POS.y - 10,
+    vx: legDx / framesToFirst,
+    vy: legDy / framesToFirst,
+    z: startZ,
+    vz: Math.max(1.5, Math.min(13.5, vz)),
+    gravity,
+    inAir: true,
+    hasRebound,
+    reboundDone: false,
+    reboundFactor,
+    willDisappear,
+    disappeared: false,
+    fadeAlpha: 1,
+    scaleFactor: 1,
+    spinAngle: 0,
+    power: p,
+    eventType,
+    eventMeta,
+    eventTriggered: false,
+    reboundTarget: { x: reboundX, y: reboundY },
+    radius: isJack ? 7 : 13,
+    mass: (isJack ? 0.45 : char.stats.mass) * (0.85 + p * 0.55),
+    ticks: 0,
+    legTicks: 0,
+    legDuration: framesToFirst
+  };
+
+  resetChargeState();
+  match.phase = 'SIMULATING';
+}
+
+function triggerBallImpactEvent(b) {
+  if (b.eventTriggered) return;
+  b.eventTriggered = true;
+
+  if (b.eventType === 'window' && b.eventMeta) {
+    const { win, hitX, hitY } = b.eventMeta;
+    win.broken = true;
+    win.holeX = Math.max(win.x + 8, Math.min(win.x + win.w - 8, hitX));
+    win.holeY = Math.max(win.y + 7, Math.min(win.y + win.h - 7, hitY));
+    triggerOpponentCheer(b.team);
+    maybeTriggerOpponentBanter(b.team, b.ownerName, 'hindring', b.isJack);
+  } else if (b.eventType === 'hard_surface' && b.eventMeta) {
+    const { surface, isHardThrow } = b.eventMeta;
+    if (surface.allowSquirrelAndLeaves) {
+      spawnTreeLeaves(surface, isHardThrow ? 9 : 5);
+      if (isHardThrow && surface.id === 'tree_left') {
+        spawnSquirrelFromTree(surface);
+      }
+    }
+    triggerOpponentCheer(b.team);
+    maybeTriggerOpponentBanter(b.team, b.ownerName, 'hindring', b.isJack);
+  } else if (b.eventType === 'void' && b.willDisappear) {
+    triggerOpponentCheer(b.team);
+    maybeTriggerOpponentBanter(b.team, b.ownerName, 'ut_av_banen', b.isJack);
+    if (b.isJack) {
+      showCanvasAlert('Grisen gikk ut - kast på nytt!');
+    } else {
+      showCanvasAlert('kula forsvant ut av banen');
+    }
+  }
+}
+
+function updatePhysics() {
+  if (match.isCharging && canHumanInteract()) {
+    match.chargeAmount = getCurrentChargePower();
+  }
+
+  if (match.bounceMarker && match.bounceMarker.life > 0) match.bounceMarker.life--;
+  if (match.alertBanner && match.alertBanner.timer > 0) {
+    match.alertBanner.timer--;
+    if (match.alertBanner.timer === 0) match.alertBanner = null;
+  }
+  if (match.banterBubble && match.banterBubble.timer > 0) {
+    match.banterBubble.timer--;
+    if (match.banterBubble.timer === 0) match.banterBubble = null;
+  }
+  if (match.cheerTimer > 0) {
+    match.cheerTimer--;
+    if (match.cheerTimer === 0) match.cheeringTeam = -1;
+  }
+
+  Object.keys(match.dodgingPlayers).forEach(id => {
+    const dp = match.dodgingPlayers[id];
+    if (dp && dp.timer > 0) {
+      dp.timer--;
+      if (dp.timer === 0) delete match.dodgingPlayers[id];
+    }
+  });
+
+  match.leaves.forEach(lf => {
+    lf.swayPhase += 0.08;
+    lf.x += lf.vx + Math.sin(lf.swayPhase) * 0.45;
+    lf.y += lf.vy;
+    lf.rot += 0.03;
+    lf.life--;
+  });
+  match.leaves = match.leaves.filter(lf => lf.life > 0 && lf.y < 610);
+
+  if (match.squirrel) {
+    const sq = match.squirrel;
+    sq.life--;
+    if (!sq.onGround) {
+      sq.y += sq.vy;
+      sq.vy += 0.16;
+      if (sq.y >= sq.groundY) {
+        sq.y = sq.groundY;
+        sq.onGround = true;
+        sq.vx = sq.runDir * 3.1;
+      }
+    } else {
+      sq.x += sq.vx;
+      sq.hopPhase += 0.45;
+    }
+    if (sq.life <= 0 || sq.x < -30 || (canvas && sq.x > canvas.width + 30)) {
+      match.squirrel = null;
+    }
+  }
+
+  const poly = getCurrentArena().courtPoly;
+
+  if (match.activeBall) {
+    const b = match.activeBall;
+    b.ticks = (b.ticks || 0) + 1;
+    b.legTicks = (b.legTicks || 0) + 1;
+    b.spinAngle = (b.spinAngle || 0) + Math.hypot(b.vx || 0, b.vy || 0) * 0.05;
+
+    checkOpponentDodgeTriggers();
+
+    if (b.inAir) {
+      b.x += b.vx;
+      b.y += b.vy;
+      b.z = Math.max(0, b.z + b.vz);
+      b.vz -= b.gravity;
+
+      if (b.willDisappear) {
+        const progress = Math.min(1, b.legTicks / Math.max(1, b.legDuration));
+        b.scaleFactor = Math.max(0.52, 1 - progress * 0.42);
+        if (progress > 0.62) {
+          b.fadeAlpha = Math.max(0, 1 - (progress - 0.62) / 0.38);
+        }
+
+        if (b.legTicks >= b.legDuration || b.x < -20 || b.x > 980 || b.y < -15) {
+          triggerBallImpactEvent(b);
+          b.disappeared = true;
+          b.inAir = false;
+          b.z = 0;
+          b.vz = 0;
+          b.vx = 0;
+          b.vy = 0;
+        }
+      } else if (b.legTicks >= b.legDuration || b.ticks > 85) {
+        triggerBallImpactEvent(b);
+
+        if (b.hasRebound && !b.reboundDone) {
+          b.reboundDone = true;
+          b.legTicks = 0;
+          const rdx = b.reboundTarget.x - b.x;
+          const rdy = b.reboundTarget.y - b.y;
+          const rDist = Math.max(14, Math.hypot(rdx, rdy));
+          b.legDuration = Math.max(11, Math.min(19, Math.round(rDist / 7.5)));
+          b.vx = (rdx / b.legDuration) * (0.48 + b.reboundFactor);
+          b.vy = (rdy / b.legDuration) * (0.48 + b.reboundFactor);
+          b.z = 0;
+          b.vz = 2.0 + (b.power || 0) * 2.2;
+          match.bounceMarker = { x: b.x, y: b.y, life: 20 };
+        } else {
+          b.inAir = false;
+          b.z = 0;
+          b.vz = 0;
+          const rollKeep = 0.14 + (b.power || 0) * 0.68;
+          b.vx *= rollKeep;
+          b.vy *= rollKeep;
+          const pt = clampPointToCourt(b.x, b.y, poly, b.radius + 4);
+          b.x = pt.x;
+          b.y = pt.y;
+        }
+      }
+    }
+  }
+
+  const groundBalls = [];
+  if (match.jack && (!match.activeBall || match.activeBall !== match.jack)) groundBalls.push(match.jack);
+  match.boules.forEach(b => groundBalls.push(b));
+  if (match.activeBall && !match.activeBall.inAir && !match.activeBall.disappeared) {
+    groundBalls.push(match.activeBall);
+  }
+
+  groundBalls.forEach(b => {
+    b.z = 0;
+    b.vz = 0;
+    b.x += b.vx || 0;
+    b.y += b.vy || 0;
+    b.spinAngle = (b.spinAngle || 0) + Math.hypot(b.vx || 0, b.vy || 0) * 0.055;
+    b.vx = (b.vx || 0) * 0.91;
+    b.vy = (b.vy || 0) * 0.91;
+    if (Math.hypot(b.vx, b.vy) < 0.16) {
+      b.vx = 0;
+      b.vy = 0;
+    }
+
+    const pt = clampPointToCourt(b.x, b.y, poly, b.radius + 4);
+    if (pt.x !== b.x) b.vx *= -0.25;
+    if (pt.y !== b.y) b.vy *= -0.25;
+    b.x = pt.x;
+    b.y = pt.y;
+  });
+
+  for (let i = 0; i < groundBalls.length; i++) {
+    for (let j = i + 1; j < groundBalls.length; j++) {
+      const a = groundBalls[i];
+      const b = groundBalls[j];
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = a.radius + b.radius;
+
+      if (dist > 0 && dist < minDist) {
+        if (!a.isJack && !b.isJack && a.team !== b.team) {
+          match.hitOpponentBoule = true;
+        }
+
+        const nx = dx / dist;
+        const ny = dy / dist;
+        const overlap = minDist - dist;
+
+        const totalMass = a.mass + b.mass;
+        a.x -= nx * overlap * (b.mass / totalMass);
+        a.y -= ny * overlap * (b.mass / totalMass);
+        b.x += nx * overlap * (a.mass / totalMass);
+        b.y += ny * overlap * (a.mass / totalMass);
+
+        const rvx = (b.vx || 0) - (a.vx || 0);
+        const rvy = (b.vy || 0) - (a.vy || 0);
+        const velAlongNormal = rvx * nx + rvy * ny;
+
+        if (velAlongNormal < 0) {
+          const hitPower = Math.max(a.power || 0, b.power || 0);
+          const restitution = 0.55 + hitPower * 0.42;
+          const impulse = (-(1 + restitution) * velAlongNormal) / (1 / a.mass + 1 / b.mass);
+          a.vx -= (impulse / a.mass) * nx;
+          a.vy -= (impulse / a.mass) * ny;
+          b.vx += (impulse / b.mass) * nx;
+          b.vy += (impulse / b.mass) * ny;
+        }
+      }
+    }
+  }
+
+  if (match.phase === 'SIMULATING' && match.activeBall) {
+    const anyMoving = match.activeBall.inAir ||
+      groundBalls.some(b => Math.hypot(b.vx || 0, b.vy || 0) > 0.16);
+
+    if (!anyMoving || match.activeBall.ticks > 150) {
+      const finishedBall = match.activeBall;
+      match.activeBall = null;
+
+      if (finishedBall.disappeared) {
+        if (finishedBall.isJack) {
+          match.phase = 'THROW_JACK';
+          match.statusMessage = 'Grisen gikk ut - kast på nytt!';
+          updateHUD();
+          maybeTriggerAI();
+        } else {
+          if (config.mode !== 'training') {
+            const pIdx = match.teamTurnIndex[finishedBall.team];
+            match.boulesRemaining[finishedBall.team][pIdx]--;
+            advancePlayerInTeam(finishedBall.team);
+          }
+          determineNextTurn('kula forsvant ut av banen');
+        }
+        return;
+      }
+
+      finishedBall.vx = 0;
+      finishedBall.vy = 0;
+      finishedBall.inAir = false;
+      finishedBall.z = 0;
+      finishedBall.vz = 0;
+      const pt = clampPointToCourt(finishedBall.x, finishedBall.y, poly, finishedBall.radius + 4);
+      finishedBall.x = pt.x;
+      finishedBall.y = pt.y;
+
+      if (finishedBall.isJack) {
+        match.jack = finishedBall;
+        match.phase = 'THROW_BOULE';
+        const char = getActiveCharacter();
+        match.statusMessage = config.mode === 'training'
+          ? `Grisen er på plass! Prøvekast kuler med ${char.name}.`
+          : `Grisen ligger på banen! Lag ${match.activeTeam + 1} (${char.name}) kaster første kule.`;
+        updateHUD();
+        maybeTriggerAI();
+      } else {
+        match.boules.push(finishedBall);
+        const oppTeam = finishedBall.team === 0 ? 1 : 0;
+        const { leader: leaderAfter } = getDistancesToJack();
+
+        if (match.hitOpponentBoule && leaderAfter === oppTeam && match.leaderBeforeThrow !== oppTeam) {
+          triggerOpponentCheer(finishedBall.team);
+          maybeTriggerOpponentBanter(finishedBall.team, finishedBall.ownerName, 'feil_dytt', false);
+        } else if (finishedBall.eventType === 'langt_unna' && !finishedBall.eventTriggered) {
+          triggerOpponentCheer(finishedBall.team);
+          maybeTriggerOpponentBanter(finishedBall.team, finishedBall.ownerName, 'langt_unna', false);
+        }
+
+        if (config.mode !== 'training') {
+          const pIdx = match.teamTurnIndex[finishedBall.team];
+          match.boulesRemaining[finishedBall.team][pIdx]--;
+          advancePlayerInTeam(finishedBall.team);
+        }
+        determineNextTurn();
+      }
+    }
+  }
+}
+
+function getCanvasPos(evt) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+  const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+  return {
+    x: (clientX - rect.left) * (canvas.width / rect.width),
+    y: (clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+
+function canHumanInteract() {
+  if (match.phase !== 'THROW_JACK' && match.phase !== 'THROW_BOULE') return false;
+  if (config.mode === 'ai' && match.activeTeam === 1) return false;
+  return true;
+}
+
+function drawPaneHole(win) {
+  if (!ctx) return;
+  const hx = win.holeX || (win.x + win.w * 0.5);
+  const hy = win.holeY || (win.y + win.h * 0.5);
+  const r = Math.min(win.w, win.h) * 0.14;
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(win.x, win.y, win.w, win.h);
+  ctx.clip();
+
+  ctx.fillStyle = 'rgba(18, 22, 26, 0.85)';
+  ctx.beginPath();
+  ctx.arc(hx, hy, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.strokeStyle = 'rgba(20, 26, 32, 0.72)';
+  ctx.lineWidth = 1.1;
+  const cracks = [
+    [-r * 0.8, -r * 0.6, -r * 2.4, -r * 1.6],
+    [r * 0.7, -r * 0.7, r * 2.3, -r * 1.5],
+    [r * 0.8, r * 0.6, r * 2.1, r * 1.7],
+    [-r * 0.7, r * 0.7, -r * 2.0, r * 1.6]
+  ];
+  cracks.forEach(([x1, y1, x2, y2]) => {
+    ctx.beginPath();
+    ctx.moveTo(hx + x1, hy + y1);
+    ctx.lineTo(hx + x2, hy + y2);
+    ctx.stroke();
+  });
+
+  ctx.restore();
+}
+
+function drawLeavesAndSquirrel() {
+  if (!ctx) return;
+  match.leaves.forEach(lf => {
+    ctx.save();
+    ctx.translate(lf.x, lf.y);
+    ctx.rotate(lf.rot);
+    ctx.fillStyle = lf.color;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 5, 2.6, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+
+  if (match.squirrel) {
+    const sq = match.squirrel;
+    const hop = sq.onGround ? Math.abs(Math.sin(sq.hopPhase)) * 4 : 0;
+    ctx.save();
+    ctx.translate(sq.x, sq.y - hop);
+    ctx.scale(sq.runDir, 1);
+
+    ctx.fillStyle = '#8d5524';
+    ctx.beginPath();
+    ctx.ellipse(-9, -4, 6, 3.5, -0.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#a0522d';
+    ctx.beginPath();
+    ctx.ellipse(0, -2, 7, 4.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(6, -5, 3.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.beginPath();
+    ctx.arc(7.2, -5.6, 1, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
+  }
+}
+
+function drawCourtAndBackground() {
+  if (!ctx || !canvas) return;
+  const arena = getCurrentArena();
+  const poly = arena.courtPoly;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const bgImg = arena.bgImg ? loadedImages[arena.bgImg] : null;
+  if (bgImg && bgImg.complete && bgImg.naturalWidth > 0) {
+    ctx.drawImage(bgImg, 0, 0, canvas.width, canvas.height);
+  } else {
+    ctx.fillStyle = arena.fallbackSky;
+    ctx.fillRect(0, 0, canvas.width, 350);
+    ctx.fillStyle = arena.fallbackGround;
+    ctx.fillRect(0, 350, canvas.width, canvas.height - 350);
+    ctx.fillStyle = arena.fallbackAccent;
+    ctx.fillRect(90, 120, 220, 130);
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 17px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`Bane: ${arena.name}`, 24, 34);
+  }
+
+  arena.windows.forEach(win => {
+    if (win.broken) drawPaneHole(win);
+  });
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+  ctx.setLineDash([7, 5]);
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  poly.forEach((pt, idx) => {
+    if (idx === 0) ctx.moveTo(pt.x, pt.y);
+    else ctx.lineTo(pt.x, pt.y);
+  });
+  ctx.closePath();
+  ctx.stroke();
+  ctx.restore();
+
+  drawLeavesAndSquirrel();
+
+  if (match.bounceMarker && match.bounceMarker.life > 0) {
+    const alpha = match.bounceMarker.life / 20;
+    const radius = 7 + (20 - match.bounceMarker.life) * 0.75;
+    ctx.save();
+    ctx.strokeStyle = `rgba(251, 197, 49, ${alpha})`;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.arc(match.bounceMarker.x, match.bounceMarker.y, radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.arc(THROWER_POS.x, THROWER_POS.y - 10, 22, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawFigureBody(char, team, x, torsoY, scale = 1, isThrower = false, armsUp = false) {
+  if (!ctx) return;
+  ctx.save();
+  ctx.translate(x, torsoY);
+  ctx.scale(scale, scale);
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.25)';
+  ctx.beginPath();
+  ctx.ellipse(0, 20, 14, 4, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = char.pantsColor || '#2c3e50';
+  ctx.beginPath();
+  ctx.roundRect(-11, 8, 9, 12, 3);
+  ctx.roundRect(2, 8, 9, 12, 3);
+  ctx.fill();
+
+  ctx.fillStyle = char.shirtColor;
+  ctx.beginPath();
+  ctx.moveTo(-16, -4);
+  ctx.quadraticCurveTo(0, -8, 16, -4);
+  ctx.lineTo(13, 10);
+  ctx.lineTo(-13, 10);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = team === 0 ? '#e84118' : '#0097e6';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const leftHandY = armsUp ? -11 : 8;
+  const rightHandY = (isThrower || armsUp) ? -10 : 8;
+
+  ctx.strokeStyle = char.shirtColor;
+  ctx.lineWidth = 5.5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-14, -1);
+  ctx.lineTo(-20, leftHandY);
+  ctx.moveTo(14, -1);
+  ctx.lineTo(20, rightHandY);
+  ctx.stroke();
+
+  ctx.fillStyle = char.skinColor;
+  ctx.beginPath();
+  ctx.arc(-20, leftHandY + (armsUp ? -1 : 1), 3.2, 0, Math.PI * 2);
+  ctx.arc(20, rightHandY + ((isThrower || armsUp) ? -1 : 1), 3.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawCharacterHead(char, x, headY, headR) {
+  if (!ctx) return;
+  const faceImg = char.faceImg ? loadedImages[char.faceImg] : null;
+
+  ctx.save();
+  ctx.fillStyle = char.skinColor;
+  ctx.fillRect(x - headR * 0.26, headY + headR * 0.68, headR * 0.52, headR * 0.42);
+
+  if (faceImg && faceImg.complete && faceImg.naturalWidth > 0) {
+    const drawW = headR * 2.35;
+    const drawH = headR * 2.55;
+    ctx.drawImage(faceImg, x - drawW * 0.5, headY - drawH * 0.52, drawW, drawH);
+  } else {
+    ctx.fillStyle = char.skinColor;
+    ctx.beginPath();
+    ctx.ellipse(x, headY, headR * 0.86, headR * 1.04, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = char.hairColor || '#4a3520';
+    ctx.beginPath();
+    ctx.ellipse(x, headY - headR * 0.58, headR * 0.88, headR * 0.46, 0, Math.PI, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#2d3436';
+    ctx.beginPath();
+    ctx.arc(x - headR * 0.28, headY - headR * 0.08, Math.max(1.5, headR * 0.09), 0, Math.PI * 2);
+    ctx.arc(x + headR * 0.28, headY - headR * 0.08, Math.max(1.5, headR * 0.09), 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(80, 50, 30, 0.45)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(x, headY - headR * 0.05);
+    ctx.lineTo(x - 1, headY + headR * 0.2);
+    ctx.moveTo(x - headR * 0.22, headY + headR * 0.44);
+    ctx.quadraticCurveTo(x, headY + headR * 0.54, x + headR * 0.22, headY + headR * 0.44);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawMiniPlayer(char, team, x, y, hopOffset = 0, armsUp = false) {
+  if (!ctx) return;
+  const py = y - hopOffset;
+  drawFigureBody(char, team, x, py, 0.94, false, armsUp);
+  drawCharacterHead(char, x, py - 18, 17);
+}
+
+function getDodgeOffsetForChar(char) {
+  const dp = match.dodgingPlayers[char.id];
+  if (!dp || dp.timer <= 0) return { dx: 0, dy: 0, dodging: false };
+  const progress = 1 - dp.timer / dp.maxTimer;
+  const wave = Math.sin(progress * Math.PI);
+  return {
+    dx: dp.dir * wave * 28,
+    dy: wave * 20,
+    dodging: true
+  };
+}
+
+function drawSidelinePlayers() {
+  if (config.mode === 'training') return;
+  const activeChar = getActiveCharacter();
+  const leftSpots = getSidelineSpotsForTeam(0);
+  const rightSpots = getSidelineSpotsForTeam(1);
+
+  const t1Others = draft.team1.filter((c, idx) => !(match.activeTeam === 0 && idx === match.teamTurnIndex[0] && c.id === activeChar.id));
+  const t2Others = draft.team2.filter((c, idx) => !(match.activeTeam === 1 && idx === match.teamTurnIndex[1] && c.id === activeChar.id));
+
+  const t1Hop = match.cheeringTeam === 0 && match.cheerTimer > 0
+    ? Math.abs(Math.sin(match.cheerTimer * 0.45)) * 10
+    : 0;
+  const t2Hop = match.cheeringTeam === 1 && match.cheerTimer > 0
+    ? Math.abs(Math.sin(match.cheerTimer * 0.45)) * 10
+    : 0;
+
+  t1Others.forEach((char, idx) => {
+    const spot = leftSpots[idx % leftSpots.length];
+    const dodge = getDodgeOffsetForChar(char);
+    drawMiniPlayer(char, 0, spot.x + dodge.dx, spot.y, t1Hop + dodge.dy, dodge.dodging);
+  });
+
+  t2Others.forEach((char, idx) => {
+    const spot = rightSpots[idx % rightSpots.length];
+    const dodge = getDodgeOffsetForChar(char);
+    drawMiniPlayer(char, 1, spot.x + dodge.dx, spot.y, t2Hop + dodge.dy, dodge.dodging);
+  });
+}
+
+function drawDistanceGuide() {
+  if (!ctx || !match.jack || match.boules.length === 0) return;
+
+  let closest = null;
+  let minD = Infinity;
+  match.boules.forEach(b => {
+    const d = Math.hypot(b.x - match.jack.x, b.y - match.jack.y);
+    if (d < minD) {
+      minD = d;
+      closest = b;
+    }
+  });
+
+  if (closest) {
+    ctx.save();
+    ctx.strokeStyle = closest.team === 0 ? 'rgba(232, 65, 24, 0.85)' : 'rgba(0, 151, 230, 0.85)';
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(match.jack.x, match.jack.y);
+    ctx.lineTo(closest.x, closest.y);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawBall(b) {
+  if (!ctx || b.disappeared) return;
+  drawBallToContext(ctx, b);
+}
+
+function drawThrowerCharacter() {
+  if (!ctx) return;
+  const char = getActiveCharacter();
+  const x = THROWER_POS.x;
+  const torsoY = THROWER_POS.y + 7;
+
+  drawFigureBody(char, match.activeTeam, x, torsoY, 1.15, true, false);
+  drawCharacterHead(char, x, torsoY - 23, 24);
+}
+
+function getChargeColor(power) {
+  if (power < 0.3) return '#2ecc71';
+  if (power < 0.65) return '#f1c40f';
+  return '#ff4757';
+}
+
+function drawAimGuide() {
+  if (!ctx || !canHumanInteract() || !match.hasPointer) return;
+  const power = match.isCharging ? match.chargeAmount : 0;
+  const preview = computeAimPreview(power);
+  const kind = preview.info.kind;
+  const isBounce = kind === 'window' || kind === 'hard_surface';
+  const baseRadius = match.phase === 'THROW_JACK' ? 8 : 13;
+
+  ctx.save();
+  ctx.strokeStyle = kind === 'void' ? '#ff9f43' : (kind === 'window' ? '#ff6b6b' : 'rgba(255, 255, 255, 0.85)');
+  ctx.setLineDash([6, 6]);
+  ctx.lineWidth = 2.5 + power * 2.5;
+  ctx.beginPath();
+  ctx.moveTo(THROWER_POS.x, THROWER_POS.y - 10);
+  ctx.lineTo(preview.rawX, preview.rawY);
+  if (isBounce) {
+    ctx.lineTo(preview.landingX, preview.landingY);
+  }
+  ctx.stroke();
+
+  ctx.setLineDash([]);
+  ctx.strokeStyle = kind === 'void' ? '#ff9f43' : (kind === 'window' ? '#ff6b6b' : '#fbc531');
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(preview.rawX, preview.rawY, baseRadius, 0, Math.PI * 2);
+  ctx.stroke();
+
+  if (match.isCharging) {
+    const meterRadius = baseRadius + 9 + power * 14;
+    const chargeCol = getChargeColor(power);
+
+    ctx.fillStyle = 'rgba(20, 22, 16, 0.72)';
+    ctx.beginPath();
+    ctx.arc(preview.rawX, preview.rawY, meterRadius + 4, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(preview.rawX, preview.rawY, meterRadius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = chargeCol;
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(
+      preview.rawX,
+      preview.rawY,
+      meterRadius,
+      -Math.PI * 0.5,
+      -Math.PI * 0.5 + Math.PI * 2 * Math.max(0.08, power)
+    );
+    ctx.stroke();
+
+    ctx.fillStyle = chargeCol;
+    ctx.font = '800 13px Nunito, sans-serif';
+    ctx.textAlign = 'center';
+    const modeLabel = power >= 0.55 ? 'KLINK' : 'RULL';
+    ctx.fillText(`${modeLabel} ${Math.round(power * 100)}%`, preview.rawX, preview.rawY - meterRadius - 10);
+  }
+
+  if (isBounce) {
+    ctx.fillStyle = '#fbc531';
+    ctx.beginPath();
+    ctx.arc(preview.landingX, preview.landingY, 5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawBanterBubble() {
+  if (!ctx || !canvas || !match.banterBubble || match.banterBubble.timer <= 0) return;
+  const b = match.banterBubble;
+  const alpha = Math.min(1, b.timer / 25);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = 'bold 13px sans-serif';
+  const textW = ctx.measureText(b.text).width;
+  const bw = Math.max(180, Math.min(340, textW + 28));
+  const bh = 48;
+  const bx = b.team === 0 ? 86 : canvas.width - bw - 86;
+  const by = 435;
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+  ctx.beginPath();
+  ctx.roundRect(bx, by, bw, bh, 12);
+  ctx.fill();
+
+  ctx.strokeStyle = b.team === 0 ? '#e84118' : '#0097e6';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#1e272e';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(b.speakerName, bx + 12, by + 16);
+
+  ctx.font = 'bold 13px sans-serif';
+  ctx.fillText(b.text, bx + 12, by + 35);
+  ctx.restore();
+}
+
+function drawAlertBanner() {
+  if (!ctx || !canvas || !match.alertBanner || match.alertBanner.timer <= 0) return;
+  const alpha = Math.min(1, match.alertBanner.timer / 25);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.font = 'bold 20px sans-serif';
+  const textW = ctx.measureText(match.alertBanner.text).width;
+  const boxW = textW + 40;
+  const boxH = 44;
+  const bx = (canvas.width - boxW) * 0.5;
+  const by = 68;
+
+  ctx.fillStyle = 'rgba(30, 39, 46, 0.9)';
+  ctx.beginPath();
+  ctx.roundRect(bx, by, boxW, boxH, 12);
+  ctx.fill();
+
+  ctx.strokeStyle = '#fbc531';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  ctx.fillStyle = '#fbc531';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(match.alertBanner.text, canvas.width * 0.5, by + boxH * 0.5);
+  ctx.restore();
+}
+
+function gameLoop() {
+  try {
+    if (document.getElementById('gameScreen')?.classList.contains('active')) {
+      updatePhysics();
+      drawCourtAndBackground();
+      drawSidelinePlayers();
+      drawDistanceGuide();
+
+      if (match.jack) drawBall(match.jack);
+      match.boules.forEach(b => drawBall(b));
+      if (match.activeBall) drawBall(match.activeBall);
+
+      drawThrowerCharacter();
+      drawAimGuide();
+      drawBanterBubble();
+      drawAlertBanner();
+    }
+  } catch (err) {
+    // Hold spill-løkken kjørende selv ved uventet feil
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+
+function bindUIEvents() {
+  const modeBtns = document.querySelectorAll('#modeBtns .boule-choice-btn');
+  modeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      modeBtns.forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      config.mode = btn.dataset.val;
+      syncTrainingModeUI();
+      showSetupError('');
+    });
+  });
+
+  const sizeBtns = document.querySelectorAll('#sizeBtns .boule-choice-btn');
+  sizeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (config.mode === 'training') return;
+      sizeBtns.forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      config.teamSize = Number(btn.dataset.val);
+      showSetupError('');
+    });
+  });
+
+  const switchBtns = document.querySelectorAll('#targetSwitch .switch-opt-btn');
+  switchBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (config.mode === 'training') return;
+      config.targetScore = Number(btn.dataset.val);
+      updateTargetSwitchUI();
+      showSetupError('');
+    });
+  });
+
+  const arenaBtns = document.querySelectorAll('#arenaBtns .arena-card-btn');
+  arenaBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      arenaBtns.forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      config.arena = btn.dataset.val;
+      showSetupError('');
+    });
+  });
+
+  const toDraftBtn = document.getElementById('toDraftBtn');
+  if (toDraftBtn) {
+    toDraftBtn.addEventListener('click', () => {
+      try {
+        if (config.mode === 'training') {
+          startMatch();
+          showScreen('gameScreen');
+          showSetupError('');
+          return;
+        }
+        draft.team1 = [];
+        draft.team2 = [];
+        renderDraft();
+        showScreen('draftScreen');
+        showSetupError('');
+      } catch (err) {
+        showSetupError(`Kunne ikke åpne start: ${err.message}`);
+      }
+    });
+  }
+
+  const backToSetupBtn = document.getElementById('backToSetupBtn');
+  if (backToSetupBtn) {
+    backToSetupBtn.addEventListener('click', () => showScreen('setupScreen'));
+  }
+
+  const resetDraftBtn = document.getElementById('resetDraftBtn');
+  if (resetDraftBtn) {
+    resetDraftBtn.addEventListener('click', () => {
+      draft.team1 = [];
+      draft.team2 = [];
+      renderDraft();
+    });
+  }
+
+  const startMatchBtn = document.getElementById('startMatchBtn');
+  if (startMatchBtn) {
+    startMatchBtn.addEventListener('click', () => {
+      startMatch();
+      showScreen('gameScreen');
+    });
+  }
+
+  const resetTrainingCourtBtn = document.getElementById('resetTrainingCourtBtn');
+  if (resetTrainingCourtBtn) {
+    resetTrainingCourtBtn.addEventListener('click', () => {
+      if (config.mode === 'training') {
+        startRound();
+      }
+    });
+  }
+
+  const quitMatchBtn = document.getElementById('quitMatchBtn');
+  if (quitMatchBtn) {
+    quitMatchBtn.addEventListener('click', () => {
+      clearTimeout(match.aiTimer);
+      resetChargeState();
+      showScreen('setupScreen');
+    });
+  }
+
+  if (canvas) {
+    canvas.addEventListener('pointermove', e => {
+      match.pointerPos = getCanvasPos(e);
+      match.hasPointer = true;
+    });
+
+    canvas.addEventListener('pointerdown', e => {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === 'mouse') return;
+      const pos = getCanvasPos(e);
+      match.pointerPos = pos;
+      match.hasPointer = true;
+
+      if (!canHumanInteract()) return;
+
+      match.isCharging = true;
+      match.chargeStartTime = performance.now();
+      match.chargeAmount = 0;
+    });
+
+    const releaseThrow = e => {
+      if (!match.isCharging) return;
+      if (e) {
+        match.pointerPos = getCanvasPos(e);
+        match.hasPointer = true;
+      }
+      const power = getCurrentChargePower();
+      const targetX = match.pointerPos.x;
+      const targetY = match.pointerPos.y;
+      const isJack = match.phase === 'THROW_JACK';
+      resetChargeState();
+
+      if (!canHumanInteract()) return;
+      launchBallTowardPoint(targetX, targetY, isJack, power);
+    };
+
+    canvas.addEventListener('pointerup', releaseThrow);
+    canvas.addEventListener('pointercancel', () => {
+      resetChargeState();
+    });
+    window.addEventListener('pointerup', e => {
+      if (match.isCharging) {
+        releaseThrow(e);
+      }
+    });
+  }
+}
+
+try {
+  renderTrainingPlayerButtons();
+  syncTrainingModeUI();
+  bindUIEvents();
+  preloadAssetsSafely();
+  renderMenuBalls();
+  requestAnimationFrame(gameLoop);
+} catch (err) {
+  showSetupError(`Oppstartsfeil: ${err.message}`);
+}
+</script>
+</body>
+</html>
