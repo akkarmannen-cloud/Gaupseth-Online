@@ -1,0 +1,1357 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pétanque – Startmeny</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-outer: #161812;
+      --bg-olive: #23271b;
+      --gravel-light: #D9C29A;
+      --gravel-dark: #B89B6C;
+      --wood: #5A3A22;
+      --wood-dark: #3b2413;
+      --wood-light: #754d30;
+      --text: #FFF6E3;
+      --text-ink: #2b1d12;
+      --selected: #E8B23A;
+      --terracotta: #C8553D;
+      --terracotta-dark: #9e3d29;
+      --steel-dark: #9AA3AB;
+      --steel-light: #E9EEF2;
+      --panel-glass: rgba(255, 248, 230, 0.35);
+      --panel-border: rgba(59, 36, 19, 0.45);
+      --team1: #d63018;
+      --team2: #0984d4;
+      --bad: #ff7675;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Nunito', sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 50% 35%, rgba(62, 68, 45, 0.45) 0%, rgba(26, 28, 20, 0.85) 55%, var(--bg-outer) 100%);
+      background-color: var(--bg-olive);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px 12px;
+      overflow-x: hidden;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+    }
+
+    .screen.active {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* HOVEDBANE PÅ STARTMENYEN */
+    .provence-stage {
+      width: min(90vw, 1280px);
+      min-height: min(88vh, 820px);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .provence-court {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 580px;
+      border-radius: 22px;
+      padding: 24px 28px 98px;
+      background-color: var(--gravel-light);
+      background-image:
+        repeating-linear-gradient(
+          0deg,
+          rgba(90, 58, 34, 0.045) 0px,
+          rgba(90, 58, 34, 0.045) 2px,
+          rgba(255, 246, 227, 0.05) 3px,
+          transparent 6px
+        ),
+        linear-gradient(175deg, rgba(217, 194, 154, 0.62) 0%, rgba(184, 155, 108, 0.72) 100%),
+        url("#gravel-noise-pattern");
+      border: 14px solid var(--wood);
+      box-shadow:
+        0 24px 55px rgba(0, 0, 0, 0.72),
+        0 0 0 3px var(--wood-dark),
+        inset 0 10px 24px rgba(43, 29, 18, 0.42),
+        inset 0 -8px 18px rgba(43, 29, 18, 0.28),
+        inset 0 0 0 2px rgba(117, 77, 48, 0.55);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      overflow: hidden;
+    }
+
+    /* Ekstra bjelkeforsterkning langs kanten */
+    .provence-court::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 8px;
+      border: 2px dashed rgba(255, 246, 227, 0.28);
+      pointer-events: none;
+    }
+
+    .court-header {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      margin-bottom: 4px;
+    }
+
+    .court-title {
+      margin: 0;
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: clamp(2.3rem, 4.5vw, 3.6rem);
+      font-weight: 400;
+      letter-spacing: 1px;
+      color: var(--text);
+      text-shadow:
+        0 2px 0 rgba(59, 36, 19, 0.75),
+        0 4px 12px rgba(22, 24, 18, 0.35);
+    }
+
+    .court-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--text);
+      text-shadow: 0 1px 3px rgba(43, 29, 18, 0.55);
+    }
+
+    .court-rows {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .court-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+
+    /* HALVGJENNOMSIKTIGE SANDPANELER */
+    .choice-panel {
+      background: var(--panel-glass);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      box-shadow:
+        0 6px 16px rgba(43, 29, 18, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+    }
+
+    .choice-label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--text-ink);
+      margin-bottom: 10px;
+    }
+
+    .option-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    /* VALGKNAPPER MED TRILLENDE STÅLKULE */
+    .boule-choice-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      background: rgba(255, 246, 227, 0.52);
+      color: var(--text-ink);
+      border: 1.5px solid rgba(90, 58, 34, 0.35);
+      border-radius: 999px;
+      padding: 9px 16px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.94rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(43, 29, 18, 0.14);
+      transition: transform 220ms ease, box-shadow 220ms ease, background-color 220ms ease, border-color 220ms ease;
+    }
+
+    .boule-choice-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 16px rgba(43, 29, 18, 0.28);
+      background: rgba(255, 246, 227, 0.78);
+    }
+
+    .boule-choice-btn.selected {
+      background: rgba(232, 178, 58, 0.92);
+      color: var(--text-ink);
+      border-color: var(--wood);
+      box-shadow: 0 4px 10px rgba(43, 29, 18, 0.24);
+    }
+
+    .boule-choice-btn.selected:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 9px 18px rgba(43, 29, 18, 0.32);
+    }
+
+    .choice-ball-slot {
+      width: 0;
+      height: 15px;
+      overflow: visible;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: width 240ms ease;
+    }
+
+    .boule-choice-btn.selected .choice-ball-slot {
+      width: 16px;
+    }
+
+    .steel-pip {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: radial-gradient(circle at 32% 28%, var(--steel-light) 0%, #c8d0d6 48%, var(--steel-dark) 100%);
+      border: 1px solid rgba(43, 29, 18, 0.55);
+      box-shadow: 0 2px 4px rgba(43, 29, 18, 0.35);
+      transform: translateX(-28px) rotate(-360deg);
+      opacity: 0;
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    }
+
+    .boule-choice-btn.selected .steel-pip {
+      transform: translateX(0) rotate(0deg);
+      opacity: 1;
+    }
+
+    /* POENGBRUKTER (5 / 13) */
+    .points-switch-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .points-switch-track {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(59, 36, 19, 0.22);
+      border: 1.5px solid rgba(90, 58, 34, 0.4);
+      border-radius: 999px;
+      padding: 4px;
+      width: fit-content;
+    }
+
+    .points-switch-thumb {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      height: calc(100% - 8px);
+      border-radius: 999px;
+      background: var(--selected);
+      border: 1px solid var(--wood);
+      box-shadow: 0 2px 6px rgba(43, 29, 18, 0.25);
+      transition: transform 240ms ease, box-shadow 220ms ease;
+      pointer-events: none;
+    }
+
+    .points-switch-track[data-active="13"] .points-switch-thumb {
+      transform: translateX(100%);
+    }
+
+    .switch-opt-btn {
+      position: relative;
+      z-index: 1;
+      background: transparent;
+      border: none;
+      border-radius: 999px;
+      padding: 7px 18px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text-ink);
+      cursor: pointer;
+      transition: transform 200ms ease, color 200ms ease;
+    }
+
+    .switch-opt-btn:hover {
+      transform: translateY(-2px);
+    }
+
+    .points-caption {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-ink);
+    }
+
+    /* BANEKORT MED TEGNET FORHÅNDSVISNING */
+    .arena-cards {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .arena-card-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      background: rgba(255, 246, 227, 0.52);
+      color: var(--text-ink);
+      border: 1.5px solid rgba(90, 58, 34, 0.35);
+      border-radius: 14px;
+      padding: 8px 12px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(43, 29, 18, 0.14);
+      transition: transform 220ms ease, box-shadow 220ms ease, background-color 220ms ease, border-color 220ms ease;
+    }
+
+    .arena-card-btn:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 16px rgba(43, 29, 18, 0.28);
+      background: rgba(255, 246, 227, 0.78);
+    }
+
+    .arena-card-btn.selected {
+      background: rgba(232, 178, 58, 0.92);
+      border-color: var(--wood);
+      box-shadow: 0 4px 12px rgba(43, 29, 18, 0.25);
+    }
+
+    .arena-preview-svg {
+      width: 78px;
+      height: 50px;
+      border-radius: 8px;
+      border: 1.5px solid rgba(59, 36, 19, 0.55);
+      flex-shrink: 0;
+      overflow: hidden;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .arena-card-meta {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    /* DEKORATIVE STÅLKULER + TRILLENDE COCHONNET */
+    .court-boules-corner {
+      position: absolute;
+      top: 22px;
+      right: 26px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: none;
+    }
+
+    .steel-boule {
+      position: relative;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 30% 28%, var(--steel-light) 0%, #c7cfd6 46%, var(--steel-dark) 100%);
+      border: 1.5px solid rgba(43, 29, 18, 0.6);
+      box-shadow: 0 4px 8px rgba(43, 29, 18, 0.35);
+      overflow: hidden;
+    }
+
+    .steel-boule::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: -10%;
+      width: 120%;
+      height: 3.5px;
+      transform: translateY(-50%) rotate(-18deg);
+    }
+
+    .steel-boule.team-red::after {
+      background: var(--team1);
+    }
+
+    .steel-boule.team-blue::after {
+      background: var(--team2);
+    }
+
+    .cochonnet-ball {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #f3be72 0%, #c98638 62%, #855119 100%);
+      border: 1.2px solid rgba(59, 36, 19, 0.65);
+      box-shadow: 0 3px 6px rgba(43, 29, 18, 0.35);
+      animation: rollCochonnetIn 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    @keyframes rollCochonnetIn {
+      from {
+        opacity: 0;
+        transform: translateX(90px) rotate(320deg);
+      }
+      to {
+        opacity: 1;
+        transform: translateX(0) rotate(0deg);
+      }
+    }
+
+    /* KASTESIRKEL / STARTKNAPP I BUNNEN */
+    .throwing-circle-start {
+      position: relative;
+      z-index: 3;
+      align-self: center;
+      margin-top: 6px;
+      min-width: 176px;
+      padding: 15px 28px;
+      border-radius: 999px;
+      border: 3px solid #FFFDF9;
+      background: var(--terracotta);
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow:
+        0 0 0 3px rgba(200, 85, 61, 0.42),
+        0 8px 20px rgba(43, 29, 18, 0.42);
+      animation: circlePulse 2.4s ease-in-out infinite;
+      transition: transform 200ms ease, box-shadow 200ms ease, background-color 200ms ease;
+    }
+
+    .throwing-circle-start:hover {
+      transform: translateY(-3px);
+      background: #d45f47;
+      box-shadow:
+        0 0 0 4px rgba(200, 85, 61, 0.55),
+        0 12px 24px rgba(43, 29, 18, 0.5);
+    }
+
+    .throwing-circle-start:active {
+      background: var(--terracotta-dark);
+      transform: translateY(0);
+    }
+
+    @keyframes circlePulse {
+      0%, 100% {
+        box-shadow:
+          0 0 0 2px rgba(255, 253, 249, 0.65),
+          0 0 0 7px rgba(200, 85, 61, 0.25),
+          0 8px 20px rgba(43, 29, 18, 0.4);
+      }
+      50% {
+        box-shadow:
+          0 0 0 3px rgba(255, 253, 249, 0.9),
+          0 0 0 13px rgba(200, 85, 61, 0.38),
+          0 10px 24px rgba(43, 29, 18, 0.48);
+      }
+    }
+
+    .setup-error {
+      position: relative;
+      z-index: 3;
+      margin-top: 8px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(43, 29, 18, 0.88);
+      border: 1px solid var(--bad);
+      color: #ffd1cf;
+      font-size: 0.9rem;
+      display: none;
+      text-align: center;
+    }
+
+    /* LAGUTTAK & KAMP (BEHOLDT FUNKSJONALITET) */
+    .sub-container {
+      width: 100%;
+      max-width: 1120px;
+      background: rgba(35, 39, 27, 0.94);
+      border: 2px solid var(--wood);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .draft-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ui-btn {
+      background: var(--wood);
+      color: var(--text);
+      border: 1.5px solid rgba(255, 246, 227, 0.25);
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 200ms ease, background-color 200ms ease;
+    }
+
+    .ui-btn:hover {
+      transform: translateY(-2px);
+      background: var(--wood-light);
+    }
+
+    .team-boxes {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .team-box {
+      background: rgba(255, 246, 227, 0.08);
+      border-radius: 12px;
+      padding: 14px;
+      border-top: 4px solid var(--team1);
+    }
+
+    .team-box.t2 {
+      border-top-color: var(--team2);
+    }
+
+    .team-slots {
+      display: flex;
+      gap: 10px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+
+    .slot {
+      flex: 1;
+      min-width: 110px;
+      background: rgba(0, 0, 0, 0.25);
+      border: 1.5px dashed rgba(255, 246, 227, 0.25);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+      font-size: 0.85rem;
+    }
+
+    .slot.filled {
+      border-style: solid;
+      border-color: var(--selected);
+      background: rgba(232, 178, 58, 0.14);
+    }
+
+    .char-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 12px;
+    }
+
+    .char-card {
+      background: rgba(255, 246, 227, 0.08);
+      border: 1.5px solid rgba(255, 246, 227, 0.15);
+      border-radius: 12px;
+      padding: 12px;
+      cursor: pointer;
+      transition: transform 200ms ease, border-color 200ms ease;
+    }
+
+    .char-card:hover:not(.picked) {
+      transform: translateY(-2px);
+      border-color: var(--selected);
+    }
+
+    .char-card.picked {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .hud-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    canvas {
+      width: 100%;
+      max-width: 960px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+      border-radius: 12px;
+      background: #4b4336;
+    }
+
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 30;
+      padding: 20px;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: var(--bg-olive);
+      border: 2px solid var(--selected);
+      border-radius: 16px;
+      padding: 24px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+    }
+
+    @media (max-width: 760px) {
+      .provence-stage {
+        width: 94vw;
+        min-height: auto;
+      }
+
+      .provence-court {
+        padding: 20px 14px 86px;
+        border-width: 10px;
+        min-height: 520px;
+      }
+
+      .court-row,
+      .arena-cards,
+      .team-boxes {
+        grid-template-columns: 1fr;
+      }
+
+      .court-boules-corner {
+        top: 12px;
+        right: 12px;
+        gap: 6px;
+      }
+
+      .steel-boule {
+        width: 22px;
+        height: 22px;
+      }
+
+      .throwing-circle-start {
+        width: 100%;
+        max-width: 260px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SVG STØYFILTER FOR KORNET GRUSTEKSTUR -->
+  <svg width="0" height="0" style="position:absolute;" aria-hidden="true">
+    <defs>
+      <filter id="gravel-noise-pattern" x="0%" y="0%" width="100%" height="100%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="3" stitchTiles="stitch" result="noise" />
+        <feColorMatrix
+          type="matrix"
+          values="0.22 0 0 0 0.58
+                  0.19 0 0 0 0.49
+                  0.14 0 0 0 0.34
+                  0 0 0 0.24 0"
+          in="noise"
+          result="coloredNoise"
+        />
+        <feComposite operator="over" in="coloredNoise" in2="SourceGraphic" />
+      </filter>
+    </defs>
+  </svg>
+
+  <!-- SKJERM 1: STARTMENY (PROVENCE-BANE) -->
+  <section id="setupScreen" class="screen active">
+    <div class="provence-stage">
+      <div class="provence-court">
+        <div class="court-boules-corner" aria-hidden="true">
+          <span class="steel-boule team-red"></span>
+          <span class="steel-boule team-blue"></span>
+          <span class="cochonnet-ball"></span>
+        </div>
+
+        <header class="court-header">
+          <h1 class="court-title">Pétanque</h1>
+          <p class="court-subtitle">Landsbyplassen i Provence – klar til utkast</p>
+        </header>
+
+        <div class="court-rows">
+          <!-- ØVERSTE RAD: SPILLMODUS OG SPILLERE PER LAG -->
+          <div class="court-row">
+            <div class="choice-panel">
+              <label class="choice-label">Spillmodus</label>
+              <div class="option-list" id="modeBtns">
+                <button type="button" class="boule-choice-btn selected" data-val="2p">
+                  <span class="choice-ball-slot"><span class="steel-pip"></span></span>
+                  <span>2 spillere (lokalt)</span>
+                </button>
+                <button type="button" class="boule-choice-btn" data-val="ai">
+                  <span class="choice-ball-slot"><span class="steel-pip"></span></span>
+                  <span>Mot datamaskin</span>
+                </button>
+                <button type="button" class="boule-choice-btn" data-val="solo">
+                  <span class="choice-ball-slot"><span class="steel-pip"></span></span>
+                  <span>Styr begge lag</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="choice-panel">
+              <label class="choice-label">Spillere per lag</label>
+              <div class="option-list" id="sizeBtns">
+                <button type="button" class="boule-choice-btn selected" data-val="1">
+                  <span class="choice-ball-slot"><span class="steel-pip"></span></span>
+                  <span>1 vs 1 (3 kuler hver)</span>
+                </button>
+                <button type="button" class="boule-choice-btn" data-val="2">
+                  <span class="choice-ball-slot"><span class="steel-pip"></span></span>
+                  <span>2 vs 2 (3 kuler hver)</span>
+                </button>
+                <button type="button" class="boule-choice-btn" data-val="3">
+                  <span class="choice-ball-slot"><span class="steel-pip"></span></span>
+                  <span>3 vs 3 (2 kuler hver)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- NEDERSTE RAD: POENG FOR Å VINNE OG BANEVALG -->
+          <div class="court-row">
+            <div class="choice-panel">
+              <label class="choice-label">Poeng for å vinne</label>
+              <div class="points-switch-wrap">
+                <div class="points-switch-track" id="targetSwitch" data-active="13" role="group" aria-label="Poeng for å vinne">
+                  <span class="points-switch-thumb" aria-hidden="true"></span>
+                  <button type="button" class="switch-opt-btn" data-val="5">5</button>
+                  <button type="button" class="switch-opt-btn" data-val="13">13</button>
+                </div>
+                <div class="points-caption" id="targetCaption">Full kamp (13 poeng)</div>
+              </div>
+            </div>
+
+            <div class="choice-panel">
+              <label class="choice-label">Velg bane</label>
+              <div class="arena-cards" id="arenaBtns">
+                <button type="button" class="arena-card-btn selected" data-val="preix">
+                  <svg class="arena-preview-svg" viewBox="0 0 120 76" aria-hidden="true">
+                    <rect x="0" y="0" width="120" height="44" fill="#9cc8e8" />
+                    <rect x="0" y="44" width="120" height="32" fill="#cfa972" />
+                    <circle cx="24" cy="24" r="14" fill="#5f8d4e" />
+                    <rect x="28" y="31" width="26" height="14" rx="3" fill="#c97d4b" />
+                    <polygon points="62,36 106,36 112,44 58,44" fill="#5e86a6" />
+                    <circle cx="105" cy="26" r="11" fill="#4f7b41" />
+                    <circle cx="82" cy="57" r="2.5" fill="#d97a2b" />
+                    <circle cx="89" cy="55" r="4" fill="#c7ccd1" />
+                  </svg>
+                  <span class="arena-card-meta">
+                    <span class="choice-ball-slot"><span class="steel-pip"></span></span>
+                    <span>Preix</span>
+                  </span>
+                </button>
+
+                <button type="button" class="arena-card-btn" data-val="la_creche">
+                  <svg class="arena-preview-svg" viewBox="0 0 120 76" aria-hidden="true">
+                    <rect x="0" y="0" width="120" height="46" fill="#78b7e6" />
+                    <rect x="0" y="46" width="120" height="30" fill="#d3b27c" />
+                    <rect x="18" y="14" width="76" height="32" fill="#e6cfa5" stroke="#8a6846" stroke-width="1.5" />
+                    <polygon points="15,14 56,5 97,14" fill="#b85d3b" />
+                    <rect x="30" y="23" width="11" height="10" fill="#527b9e" />
+                    <rect x="54" y="23" width="11" height="10" fill="#527b9e" />
+                    <rect x="74" y="23" width="11" height="10" fill="#527b9e" />
+                    <circle cx="106" cy="24" r="11" fill="#558244" />
+                    <circle cx="64" cy="60" r="2.5" fill="#d97a2b" />
+                    <circle cx="71" cy="58" r="4" fill="#c7ccd1" />
+                  </svg>
+                  <span class="arena-card-meta">
+                    <span class="choice-ball-slot"><span class="steel-pip"></span></span>
+                    <span>La Creche</span>
+                  </span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button type="button" class="throwing-circle-start" id="toDraftBtn">Til laguttak</button>
+        <div id="setupError" class="setup-error"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SKJERM 2: LAGUTTAK -->
+  <section id="draftScreen" class="screen">
+    <div class="sub-container">
+      <div class="draft-header">
+        <div>
+          <h2 style="margin:0 0 4px; font-family:'DM Serif Display',serif; font-weight:400; color:var(--selected);">Laguttak</h2>
+          <span id="draftInstruction" style="font-weight:700;">Velg spiller 1 for LAG 1 (Rød)</span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="ui-btn" id="resetDraftBtn">Nullstill valg</button>
+          <button type="button" class="ui-btn" id="backToSetupBtn">← Startmeny</button>
+        </div>
+      </div>
+
+      <div class="team-boxes">
+        <div class="team-box">
+          <strong style="color:#ff8a7a;">LAG 1 (Rød stripe)</strong>
+          <div class="team-slots" id="team1Slots"></div>
+        </div>
+        <div class="team-box t2">
+          <strong style="color:#85d0ff;" id="team2Title">LAG 2 (Blå stripe)</strong>
+          <div class="team-slots" id="team2Slots"></div>
+        </div>
+      </div>
+
+      <div class="char-grid" id="charGrid"></div>
+
+      <div style="text-align:center; margin-top:20px;">
+        <button type="button" class="throwing-circle-start" id="startMatchBtn" style="display:none; animation:none;">Start kampen</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- SKJERM 3: KAMP -->
+  <section id="gameScreen" class="screen">
+    <div class="sub-container">
+      <div class="hud-bar">
+        <div style="font-weight:800; font-size:1.05rem;">
+          <span style="color:#ff8a7a;">LAG 1: <span id="score1">0</span></span>
+          &nbsp;|&nbsp;
+          <span style="color:#85d0ff;">LAG 2: <span id="score2">0</span></span>
+          <span style="font-weight:600; font-size:0.88rem; opacity:0.85;"> (Først til <span id="targetDisplay">13</span>)</span>
+        </div>
+        <div id="turnBanner" style="font-weight:700; color:var(--selected);"></div>
+        <button type="button" class="ui-btn" id="quitMatchBtn">Avslutt</button>
+      </div>
+
+      <canvas id="gameCanvas" width="960" height="580"></canvas>
+      <div id="actionLog" style="margin-top:10px; font-size:0.85rem; opacity:0.85;">Klar til kast</div>
+    </div>
+  </section>
+
+  <!-- MODAL -->
+  <div id="roundModal" class="modal-overlay">
+    <div class="modal-box">
+      <h2 id="modalTitle" style="margin-top:0; color:var(--selected);">Runde ferdig</h2>
+      <p id="modalBody"></p>
+      <button type="button" class="ui-btn" id="modalActionBtn">Neste runde</button>
+    </div>
+  </div>
+
+<script>
+const SHARED_STATS = {
+  aimLength: 1.0,
+  wobble: 0.0,
+  maxPower: 1.0,
+  arcHeight: 1.0,
+  mass: 1.0
+};
+
+const CHARACTERS = [
+  { id: 'karla', name: 'Karla', proText: 'Får fulltreffere ingen andre forventer', conText: 'Vet aldri når det er hennes tur', stats: { ...SHARED_STATS } },
+  { id: 'dina', name: 'Dina', proText: 'Stabilt høyt nivå', conText: 'Når det først glipper, så glipper det voldsomt', stats: { ...SHARED_STATS } },
+  { id: 'jan', name: 'Jan', proText: 'Kjent for å glimte til', conText: 'Hender han skal ordne noe annet først', stats: { ...SHARED_STATS } },
+  { id: 'kenneth', name: 'Kenneth', proText: 'Kan absolutt treffe godt', conText: 'Voldsomt opptatt av regler og andres etterlevelse', stats: { ...SHARED_STATS } },
+  { id: 'daniel', name: 'Daniel', proText: 'Når han er i slaget er han ustoppelig', conText: 'og motsatt', stats: { ...SHARED_STATS } },
+  { id: 'claudine', name: 'Claudine', proText: 'Alltid positiv, selv på andres vegne', conText: 'Alltid positiv, selv på andres vegne', stats: { ...SHARED_STATS } },
+  { id: 'didier', name: 'Didier', proText: 'En mester i å klinke', conText: 'Om banen ikke er 100% standard, da snakker vi "bortebane"', stats: { ...SHARED_STATS } },
+  { id: 'francoise', name: 'Francoise', proText: 'Lokal legende', conText: 'Hygiene er ikke hans sterke side', stats: { ...SHARED_STATS } }
+];
+
+const ARENAS = {
+  preix: {
+    name: 'Preix',
+    courtPoly: [
+      { x: 245, y: 380 }, { x: 345, y: 372 }, { x: 948, y: 362 },
+      { x: 954, y: 522 }, { x: 10, y: 510 }, { x: 12, y: 428 }
+    ]
+  },
+  la_creche: {
+    name: 'La Creche',
+    courtPoly: [
+      { x: 76, y: 322 }, { x: 874, y: 328 }, { x: 954, y: 362 },
+      { x: 954, y: 562 }, { x: 8, y: 562 }, { x: 8, y: 362 }
+    ]
+  }
+};
+
+const config = {
+  mode: '2p',
+  teamSize: 1,
+  targetScore: 13,
+  arena: 'preix'
+};
+
+let draft = {
+  team1: [],
+  team2: []
+};
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas ? canvas.getContext('2d') : null;
+
+let match = {
+  scores: [0, 0],
+  roundStarterTeam: 0,
+  phase: 'THROW_JACK',
+  activeTeam: 0,
+  teamTurnIndex: [0, 0],
+  boulesRemaining: [[], []],
+  jack: null,
+  boules: [],
+  activeBall: null,
+  statusMessage: '',
+  aiTimer: null
+};
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  const target = document.getElementById(id);
+  if (target) target.classList.add('active');
+}
+
+function showSetupError(msg) {
+  const err = document.getElementById('setupError');
+  if (!err) return;
+  err.textContent = msg;
+  err.style.display = msg ? 'block' : 'none';
+}
+
+function logAction(msg) {
+  const el = document.getElementById('actionLog');
+  if (el) el.textContent = msg;
+}
+
+function updateTargetSwitchUI() {
+  const track = document.getElementById('targetSwitch');
+  const caption = document.getElementById('targetCaption');
+  if (track) track.dataset.active = String(config.targetScore);
+  if (caption) {
+    caption.textContent = config.targetScore === 5
+      ? 'Rask kamp (5 poeng)'
+      : 'Full kamp (13 poeng)';
+  }
+}
+
+function renderDraft() {
+  const size = Number(config.teamSize) || 1;
+  const t2Title = document.getElementById('team2Title');
+  if (t2Title) t2Title.textContent = config.mode === 'ai' ? 'LAG 2 (Blå stripe - AI)' : 'LAG 2 (Blå stripe)';
+
+  const instr = document.getElementById('draftInstruction');
+  const startBtn = document.getElementById('startMatchBtn');
+
+  if (draft.team1.length < size) {
+    if (instr) instr.textContent = `Velg spiller ${draft.team1.length + 1} av ${size} for LAG 1 (Rød)`;
+    if (startBtn) startBtn.style.display = 'none';
+  } else if (draft.team2.length < size) {
+    if (instr) instr.textContent = `Velg spiller ${draft.team2.length + 1} av ${size} for LAG 2 (Blå)`;
+    if (startBtn) startBtn.style.display = 'none';
+  } else {
+    if (instr) instr.textContent = 'Lagene er klare!';
+    if (startBtn) startBtn.style.display = 'inline-block';
+  }
+
+  ['team1Slots', 'team2Slots'].forEach((id, idx) => {
+    const container = document.getElementById(id);
+    if (!container) return;
+    container.innerHTML = '';
+    const list = idx === 0 ? draft.team1 : draft.team2;
+    for (let i = 0; i < size; i++) {
+      const slot = document.createElement('div');
+      slot.className = 'slot' + (list[i] ? ' filled' : '');
+      slot.textContent = list[i] ? list[i].name : `Ledig plass ${i + 1}`;
+      container.appendChild(slot);
+    }
+  });
+
+  const grid = document.getElementById('charGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  const picked = new Set([...draft.team1, ...draft.team2].map(c => c.id));
+
+  CHARACTERS.forEach(char => {
+    const isPicked = picked.has(char.id);
+    const card = document.createElement('div');
+    card.className = 'char-card' + (isPicked ? ' picked' : '');
+    card.innerHTML = `
+      <strong>${char.name}</strong>
+      <div style="font-size:0.82rem; color:#8ef09b; margin-top:4px;">+ ${char.proText}</div>
+      <div style="font-size:0.82rem; color:#ff9f9b; margin-top:2px;">- ${char.conText}</div>
+    `;
+    if (!isPicked) {
+      card.addEventListener('click', () => {
+        if (draft.team1.length < size) draft.team1.push(char);
+        else if (draft.team2.length < size) draft.team2.push(char);
+        renderDraft();
+      });
+    }
+    grid.appendChild(card);
+  });
+}
+
+function getActiveCharacter() {
+  const teamArr = match.activeTeam === 0 ? draft.team1 : draft.team2;
+  const idx = match.teamTurnIndex[match.activeTeam] || 0;
+  return teamArr[idx] || CHARACTERS[0];
+}
+
+function advancePlayerInTeam(team) {
+  const rem = match.boulesRemaining[team];
+  if (!rem || rem.every(n => n === 0)) return;
+  let next = (match.teamTurnIndex[team] + 1) % config.teamSize;
+  let guard = 0;
+  while (rem[next] === 0 && guard < config.teamSize + 1) {
+    next = (next + 1) % config.teamSize;
+    guard++;
+  }
+  match.teamTurnIndex[team] = next;
+}
+
+function getDistancesToJack() {
+  if (!match.jack) return { bestT1: Infinity, bestT2: Infinity, leader: -1 };
+  let bestT1 = Infinity, bestT2 = Infinity;
+  match.boules.forEach(b => {
+    const d = Math.hypot(b.x - match.jack.x, b.y - match.jack.y);
+    if (b.team === 0 && d < bestT1) bestT1 = d;
+    if (b.team === 1 && d < bestT2) bestT2 = d;
+  });
+  let leader = -1;
+  if (bestT1 < bestT2) leader = 0;
+  else if (bestT2 < bestT1) leader = 1;
+  return { bestT1, bestT2, leader };
+}
+
+function updateHUD() {
+  const s1 = document.getElementById('score1');
+  const s2 = document.getElementById('score2');
+  const tb = document.getElementById('turnBanner');
+  if (s1) s1.textContent = match.scores[0];
+  if (s2) s2.textContent = match.scores[1];
+  if (tb) tb.textContent = match.statusMessage;
+}
+
+function finishRound() {
+  match.phase = 'ROUND_OVER';
+  const { bestT1, bestT2, leader } = getDistancesToJack();
+  let summary = 'Ingen poeng denne runden.';
+  if (match.jack && leader === 0) {
+    const pts = match.boules.filter(b => b.team === 0 && Math.hypot(b.x - match.jack.x, b.y - match.jack.y) < bestT2).length;
+    match.scores[0] += pts;
+    match.roundStarterTeam = 0;
+    summary = `Lag 1 får ${pts} poeng!`;
+  } else if (match.jack && leader === 1) {
+    const pts = match.boules.filter(b => b.team === 1 && Math.hypot(b.x - match.jack.x, b.y - match.jack.y) < bestT1).length;
+    match.scores[1] += pts;
+    match.roundStarterTeam = 1;
+    summary = `Lag 2 får ${pts} poeng!`;
+  }
+  updateHUD();
+
+  const modal = document.getElementById('roundModal');
+  const title = document.getElementById('modalTitle');
+  const body = document.getElementById('modalBody');
+  const btn = document.getElementById('modalActionBtn');
+
+  if (match.scores[0] >= config.targetScore || match.scores[1] >= config.targetScore) {
+    match.phase = 'MATCH_OVER';
+    title.textContent = 'Kampen er avgjort!';
+    body.textContent = `${summary} Stilling: ${match.scores[0]} – ${match.scores[1]}.`;
+    btn.textContent = 'Til startmeny';
+    btn.onclick = () => {
+      modal.classList.remove('active');
+      showScreen('setupScreen');
+    };
+  } else {
+    title.textContent = 'Runde ferdig';
+    body.textContent = `${summary} Stilling: ${match.scores[0]} – ${match.scores[1]}.`;
+    btn.textContent = 'Neste runde';
+    btn.onclick = () => {
+      modal.classList.remove('active');
+      startRound();
+    };
+  }
+  modal.classList.add('active');
+}
+
+function determineNextTurn() {
+  const t1Left = (match.boulesRemaining[0] || []).reduce((a, b) => a + b, 0);
+  const t2Left = (match.boulesRemaining[1] || []).reduce((a, b) => a + b, 0);
+  if (t1Left === 0 && t2Left === 0) {
+    finishRound();
+    return;
+  }
+  if (t1Left === 0) match.activeTeam = 1;
+  else if (t2Left === 0) match.activeTeam = 0;
+  else {
+    const { leader } = getDistancesToJack();
+    match.activeTeam = leader === 0 ? 1 : leader === 1 ? 0 : match.roundStarterTeam;
+  }
+  if (match.boulesRemaining[match.activeTeam][match.teamTurnIndex[match.activeTeam]] === 0) {
+    advancePlayerInTeam(match.activeTeam);
+  }
+  match.phase = 'THROW_BOULE';
+  const char = getActiveCharacter();
+  match.statusMessage = `Lag ${match.activeTeam + 1} (${char.name}) kaster kule.`;
+  updateHUD();
+  maybeTriggerAI();
+}
+
+function launchBall(tx, ty, isJack) {
+  const char = getActiveCharacter();
+  const startX = 480;
+  const startY = 545;
+  const steps = 28;
+  match.activeBall = {
+    isJack,
+    team: match.activeTeam,
+    ownerName: char.name,
+    x: startX,
+    y: startY,
+    vx: (tx - startX) / steps,
+    vy: (ty - startY) / steps,
+    radius: isJack ? 7 : 13,
+    ticksLeft: steps
+  };
+  match.phase = 'SIMULATING';
+}
+
+function maybeTriggerAI() {
+  if (config.mode !== 'ai' || match.activeTeam !== 1) return;
+  if (match.phase !== 'THROW_JACK' && match.phase !== 'THROW_BOULE') return;
+  clearTimeout(match.aiTimer);
+  match.aiTimer = setTimeout(() => {
+    if (match.phase === 'THROW_JACK') {
+      launchBall(320 + Math.random() * 320, 390 + Math.random() * 90, true);
+    } else if (match.jack) {
+      launchBall(match.jack.x + (Math.random() - 0.5) * 32, match.jack.y + (Math.random() - 0.5) * 24, false);
+    }
+  }, 600);
+}
+
+function startRound() {
+  const count = config.teamSize === 3 ? 2 : 3;
+  match.boulesRemaining = [
+    Array(config.teamSize).fill(count),
+    Array(config.teamSize).fill(count)
+  ];
+  match.teamTurnIndex = [0, 0];
+  match.activeTeam = match.roundStarterTeam;
+  match.phase = 'THROW_JACK';
+  match.jack = null;
+  match.boules = [];
+  match.activeBall = null;
+  match.statusMessage = `Lag ${match.activeTeam + 1} kaster grisen (cochonnet).`;
+  updateHUD();
+  maybeTriggerAI();
+}
+
+function startMatch() {
+  match.scores = [0, 0];
+  match.roundStarterTeam = 0;
+  const targetEl = document.getElementById('targetDisplay');
+  if (targetEl) targetEl.textContent = config.targetScore;
+  startRound();
+}
+
+function updateAndDrawCanvas() {
+  if (!ctx || !canvas) return;
+  if (match.activeBall) {
+    const b = match.activeBall;
+    b.x += b.vx;
+    b.y += b.vy;
+    b.ticksLeft--;
+    if (b.ticksLeft <= 0) {
+      match.activeBall = null;
+      if (b.isJack) {
+        match.jack = b;
+        match.phase = 'THROW_BOULE';
+        const char = getActiveCharacter();
+        match.statusMessage = `Lag ${match.activeTeam + 1} (${char.name}) kaster kule.`;
+        updateHUD();
+        maybeTriggerAI();
+      } else {
+        match.boules.push(b);
+        const pIdx = match.teamTurnIndex[b.team];
+        match.boulesRemaining[b.team][pIdx]--;
+        advancePlayerInTeam(b.team);
+        determineNextTurn();
+      }
+    }
+  }
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#D9C29A';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#5A3A22';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(5, 5, canvas.width - 10, canvas.height - 10);
+
+  if (match.jack) {
+    ctx.fillStyle = '#c98638';
+    ctx.beginPath();
+    ctx.arc(match.jack.x, match.jack.y, match.jack.radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  [...match.boules, ...(match.activeBall ? [match.activeBall] : [])].forEach(b => {
+    if (b.isJack) return;
+    ctx.fillStyle = '#cfd6dc';
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = b.team === 0 ? '#d63018' : '#0984d4';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+  });
+
+  requestAnimationFrame(updateAndDrawCanvas);
+}
+
+function bindEvents() {
+  const modeBtns = document.querySelectorAll('#modeBtns .boule-choice-btn');
+  modeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      modeBtns.forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      config.mode = btn.dataset.val;
+      showSetupError('');
+    });
+  });
+
+  const sizeBtns = document.querySelectorAll('#sizeBtns .boule-choice-btn');
+  sizeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      sizeBtns.forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      config.teamSize = Number(btn.dataset.val);
+      showSetupError('');
+    });
+  });
+
+  const switchBtns = document.querySelectorAll('#targetSwitch .switch-opt-btn');
+  switchBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      config.targetScore = Number(btn.dataset.val);
+      updateTargetSwitchUI();
+      showSetupError('');
+    });
+  });
+
+  const arenaBtns = document.querySelectorAll('#arenaBtns .arena-card-btn');
+  arenaBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      arenaBtns.forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      config.arena = btn.dataset.val;
+      showSetupError('');
+    });
+  });
+
+  document.getElementById('toDraftBtn').addEventListener('click', () => {
+    try {
+      draft.team1 = [];
+      draft.team2 = [];
+      renderDraft();
+      showScreen('draftScreen');
+    } catch (err) {
+      showSetupError(`Kunne ikke åpne laguttak: ${err.message}`);
+    }
+  });
+
+  document.getElementById('backToSetupBtn').addEventListener('click', () => showScreen('setupScreen'));
+  document.getElementById('resetDraftBtn').addEventListener('click', () => {
+    draft.team1 = [];
+    draft.team2 = [];
+    renderDraft();
+  });
+
+  document.getElementById('startMatchBtn').addEventListener('click', () => {
+    startMatch();
+    showScreen('gameScreen');
+  });
+
+  document.getElementById('quitMatchBtn').addEventListener('click', () => {
+    clearTimeout(match.aiTimer);
+    showScreen('setupScreen');
+  });
+
+  if (canvas) {
+    canvas.addEventListener('pointerdown', e => {
+      if (match.phase !== 'THROW_JACK' && match.phase !== 'THROW_BOULE') return;
+      if (config.mode === 'ai' && match.activeTeam === 1) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+      launchBall(x, y, match.phase === 'THROW_JACK');
+      logAction(`Kast mot (${Math.round(x)}, ${Math.round(y)})`);
+    });
+  }
+}
+
+updateTargetSwitchUI();
+bindEvents();
+requestAnimationFrame(updateAndDrawCanvas);
+</script>
+</body>
+</html>

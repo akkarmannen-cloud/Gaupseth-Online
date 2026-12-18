@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pétanque</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-outer: #141610;
+      --bg-olive: #23271b;
+      --wood-dark: #382110;
+      --text: #FFF8EA;
+      --text-ink: #24160b;
+      --selected: #E8B23A;
+      --terracotta: #C8553D;
+      --terracotta-dark: #9e3d29;
+      --panel-cream: rgba(255, 248, 230, 0.6);
+      --panel-border: rgba(90, 58, 34, 0.45);
+      --bad: #ff7675;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Nunito', sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 50% 35%, rgba(62, 68, 45, 0.45) 0%, rgba(24, 26, 18, 0.88) 58%, var(--bg-outer) 100%);
+      background-color: var(--bg-olive);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px 12px;
+      overflow-x: hidden;
+    }
+
+    .screen {
+      display: none;
+      width: 100%;
+    }
+
+    .screen.active {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Ytre treramme med tre-tekstur.png, lys toppkant og mørk bunnkant */
+    .provence-stage {
+      position: relative;
+      width: min(90vw, 1180px);
+      border-radius: 26px;
+      padding: 18px;
+      background-color: #5a3a22;
+      background-image: url("tre-tekstur.png");
+      background-repeat: repeat-x;
+      background-size: auto 100%;
+      border-top: 2px solid rgba(255, 224, 185, 0.42);
+      border-bottom: 3px solid rgba(22, 11, 4, 0.72);
+      box-shadow:
+        0 24px 55px rgba(0, 0, 0, 0.75),
+        0 0 0 3px #281609;
+    }
+
+    /* Selve banen inni trerammen med petanque-grus-tekstur-lys.png og indre skygge mot grusen */
+    .provence-court {
+      position: relative;
+      width: 100%;
+      border-radius: 16px;
+      padding: 18px 24px 16px;
+      background: url("petanque-grus-tekstur-lys.png") repeat;
+      background-size: 512px;
+      box-shadow:
+        inset 0 10px 24px rgba(24, 13, 5, 0.62),
+        inset 0 4px 10px rgba(24, 13, 5, 0.52),
+        inset 0 -6px 14px rgba(24, 13, 5, 0.35),
+        0 1px 0 rgba(255, 226, 188, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overflow: hidden;
+    }
+
+    /* Svak radial-gradient over grusen: litt lysere i midten, mørkere langs trerammen */
+    .court-vignette-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(
+        ellipse at 50% 48%,
+        rgba(255, 248, 232, 0.14) 0%,
+        rgba(255, 246, 224, 0.03) 48%,
+        rgba(46, 29, 13, 0.34) 100%
+      );
+    }
+
+    /* Svake, uskarpe bladskygger fra platantrær med mix-blend-mode multiply */
+    .plane-tree-shadows {
+      position: absolute;
+      inset: -24px;
+      z-index: 1;
+      pointer-events: none;
+      mix-blend-mode: multiply;
+      opacity: 0.22;
+      filter: blur(7px);
+      background-image: url("#plane-leaf-shadows");
+      background-size: 380px 380px;
+      background-repeat: repeat;
+      animation: planeLeafDrift 26s ease-in-out infinite alternate;
+    }
+
+    @keyframes planeLeafDrift {
+      0% {
+        transform: translate3d(-14px, -8px, 0) scale(1.02);
+      }
+      50% {
+        transform: translate3d(10px, 6px, 0) scale(1.04);
+      }
+      100% {
+        transform: translate3d(18px, -10px, 0) scale(1.02);
+      }
+    }
+
+    .court-header {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+    }
+
+    .court-title {
+      margin: 0;
+      font-family: 'DM Serif Display', Georgia, serif;
+      font-size: clamp(2.2rem, 4.2vw, 3.3rem);
+      font-weight: 400;
+      letter-spacing: 1px;
+      line-height: 1.05;
+      color: var(--text);
+      text-shadow: 0 2px 0 #5A3A22, 0 4px 12px rgba(0, 0, 0, .35);
+    }
+
+    .court-subtitle {
+      margin: 4px 0 0;
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: #462b17;
+      text-shadow: 0 1px 0 rgba(255, 250, 238, 0.72);
+    }
+
+    .menu-grid {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .top-columns {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .right-column-stack {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* Halvgjennomsiktige paneler med blur(3px) */
+    .choice-panel {
+      background: rgba(255, 248, 230, 0.6);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      border: 1px solid var(--panel-border);
+      border-radius: 15px;
+      padding: 11px 15px;
+      box-shadow:
+        0 6px 18px rgba(60, 40, 20, .25),
+        inset 0 1px 0 rgba(255, 255, 255, 0.55);
+      transition: opacity 200ms ease, filter 200ms ease;
+    }
+
+    .choice-panel.is-disabled {
+      opacity: 0.48;
+      filter: grayscale(0.25);
+    }
+
+    .choice-panel.is-disabled .boule-choice-btn,
+    .choice-panel.is-disabled .switch-opt-btn {
+      cursor: not-allowed;
+      pointer-events: none;
+    }
+
+    .mode-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+    }
+
+    .choice-label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.65px;
+      color: var(--text-ink);
+      text-shadow: 0 1px 0 rgba(255, 252, 244, 0.78);
+      margin-bottom: 7px;
+    }
+
+    .mode-vertical {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .size-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .size-row .boule-choice-btn {
+      flex: 1 1 0;
+      justify-content: center;
+      padding: 7px 10px;
+      font-size: 0.88rem;
+      white-space: nowrap;
+    }
+
+    .points-inline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .boule-choice-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 252, 245, 0.78);
+      color: var(--text-ink);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
+      border: 1px solid rgba(90, 58, 34, 0.42);
+      border-radius: 999px;
+      padding: 6px 14px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(60, 40, 20, 0.16);
+      transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease, border-color 180ms ease;
+    }
+
+    .boule-choice-btn:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 253, 248, 0.96);
+    }
+
+    .boule-choice-btn.selected {
+      background: rgba(232, 178, 58, 0.94);
+      color: var(--text-ink);
+      text-shadow: 0 1px 0 rgba(255, 248, 220, 0.55);
+      border-color: var(--wood);
+    }
+
+    .choice-ball-slot {
+      width: 0;
+      height: 18px;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: width 220ms ease;
+    }
+
+    .boule-choice-btn.selected .choice-ball-slot,
+    .arena-card-btn.selected .choice-ball-slot {
+      width: 18px;
+    }
+
+    .ball-pip-canvas {
+      display: block;
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    /* POENGBRYTER (5 / 13) */
+    .points-switch-track {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(90, 58, 34, 0.22);
+      border: 1px solid rgba(90, 58, 34, 0.45);
+      border-radius: 999px;
+      padding: 3px;
+      width: fit-content;
+    }
+
+    .points-switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: calc(50% - 3px);
+      height: calc(100% - 6px);
+      border-radius: 999px;
+      background: var(--selected);
+      border: 1px solid var(--wood);
+      box-shadow: 0 2px 6px rgba(43, 29, 18, 0.25);
+      transition: transform 200ms ease;
+      pointer-events: none;
+    }
+
+    .points-switch-track[data-active="13"] .points-switch-thumb {
+      transform: translateX(100%);
+    }
+
+    .switch-opt-btn {
+      position: relative;
+      z-index: 1;
+      background: transparent;
+      border: none;
+      border-radius: 999px;
+      padding: 5px 16px;
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-ink);
+      text-shadow: 0 1px 0 rgba(255, 252, 244, 0.65);
+      cursor: pointer;
+    }
+
+    .points-caption {
+      font-size: 0.89rem;
+      font-weight: 800;
+      color: var(--text-ink);
+      text-shadow: 0 1px 0 rgba(255, 252, 244, 0.78);
+    }
+
+    /* BANEKORT OVER HELE BREDden MED STØRRE KORT */
+    .arena-cards {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .arena-card-btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-align: left;
+      background: rgba(255, 252, 245, 0.78);
+      color: var(--text-ink);
+      text-shadow: 0 1px 0 rgba(255, 255, 255, 0.72);
+      border: 1px solid rgba(90, 58, 34, 0.42);
+      border-radius: 14px;
+      padding: 9px 12px;
+      font-family: 'Nunito', sans-serif;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(60, 40, 20, 0.16);
+      transition: transform 180ms ease, background-color 180ms ease, border-color 180ms ease;
+    }
+
+    .arena-card-btn:hover {
+      transform: translateY(-2px);
+      background: rgba(255, 253, 248, 0.96);
+    }
+
+    .arena-card-btn.selected {
+      background: rgba(232, 178, 58, 0.94);
+      text-shadow: 0 1px 0 rgba(255, 248, 220, 0.55);
+      border-color: var(--wood);
+    }
+
+    .arena-preview-svg {
+      width: 84px;
+      height: 54px;
+      border-radius: 8px;
+      border: 1px solid rgba(90, 58, 34, 0.5);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .arena-card-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.98rem;
+      font-weight: 800;
+    }
+
+    /* KULENE I HJØRNET TEGNET MED SAMME CANVAS-FUNKSJON SOM I SPILLET */
+    .court-boules-corner {
+      position: absolute;
+      top: 16px;
+      right: 20px;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .corner-ball-canvas {
+      display: block;
+      width: 34px;
+      height: 34px;
+    }
+
+    /* KRITTHVIT KASTESIRKEL (ca. 140 px) NEDERST PÅ BANEN */
+    .throwing-circle-wrap {
+      position: relative;
+      z-index: 3;
+      align-self: center;
+      margin-top: 2px;
+      width: 140px;
+      height: 140px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: chalkCirclePulse 2.8s ease-in-out infinite;
+    }
+
+    .throwing-circle-wrap::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 3px dashed rgba(255, 252, 244, 0.92);
+      box-shadow:
+        0 0 0 2px rgba(255, 252, 244, 0.25),
+        inset 0 0 12px rgba(255, 252, 244, 0.16);
+      pointer-events: none;
+    }
+
+    .throwing-circle-start {
+      position: relative;
+      z-index: 1;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      border: 2.5px solid #FFFDF9;
+      background: var(--terracotta);
+      color: var(--text);
+      font-family: 'Nunito', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 800;
+      line-height: 1.15;
+      padding: 8px;
+      text-align: center;
+      cursor: pointer;
+      box-shadow:
+        0 6px 16px rgba(43, 29, 18, 0.42),
+        inset 0 1px 1px rgba(255, 255, 255, 0.3);
+      transition: transform 180ms ease, background-color 180ms ease;
+    }
+
+    .throwing-circle-start:hover {
+      transform: scale(1.04);
+      background: #d45f47;
+    }
+
+    .throwing-circle-start:active {
+      transform: scale(0.98);
+      background: var(--terracotta-dark);
+    }
+
+    @keyframes chalkCirclePulse {
+      0%, 100% {
+        transform: scale(0.985);
+        opacity: 0.9;
+      }
+      50% {
+        transform: scale(1.025);
+        opacity: 1;
+      }
+    }
+
+    .setup-error {
+      position: relative;
+      z-index: 3;
+      margin-top: 2px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(43, 29, 18, 0.9);
+      border: 1px solid var(--bad);
+      color: #ffd1cf;
+      font-size: 0.88rem;
+      display: none;
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .arena-cards {
+        grid-template-columns: 1fr;
+      }
+      .arena-preview-svg {
+        width: 72px;
+        height: 48px;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .provence-stage {
+        width: 95vw;
+        padding: 13px;
+      }
+      .provence-court {
+        padding: 16px 12px 14px;
+      }
+      .top-columns {
+        grid-template-columns: 1fr;
+      }
+      .court-boules-corner {
+        top: 12px;
+        right: 12px;
+        gap: 5px;
+      }
+      .corner-ball-canvas {
+        width: 26px;
+        height: 26px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .plane-tree-shadows {
+        animation: none !important;
+        transform: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <svg width="0" height="0" style="position:absolute;" aria-hidden="true">
+    <defs>
+      <pattern id="plane-leaf-shadows" width="380" height="380" patternUnits="userSpaceOnUse">
+        <g fill="#232917">
+          <path d="M72,38 L82,62 L108,54 L94,76 L118,88 L90,94 L98,118 L74,102 L54,122 L58,94 L30,96 L52,78 L34,58 L62,64 Z" opacity="0.85" />
+          <path d="M235,74 L244,94 L265,88 L254,106 L274,116 L250,120 L256,140 L236,126 L220,142 L224,118 L200,120 L218,105 L204,88 L226,94 Z" opacity="0.72" />
+          <path d="M145,210 L156,236 L184,228 L168,252 L194,264 L164,270 L174,296 L148,278 L126,298 L130,268 L102,270 L124,252 L106,230 L134,236 Z" opacity="0.78" />
+          <path d="M315,245 L324,265 L345,259 L334,277 L354,287 L330,291 L336,311 L316,297 L300,313 L304,289 L280,291 L298,276 L284,259 L306,265 Z" opacity="0.68" />
+          <path d="M68,325 L76,343 L95,338 L85,354 L103,363 L82,367 L87,380 L69,368 L55,380 L58,364 L37,366 L53,353 L41,338 L60,343 Z" opacity="0.65" />
+        </g>
+      </pattern>
+    </defs>
+  </svg>
+
+  <section id="setupScreen" class="screen active">
+    <div class="provence-stage">
+      <div class="provence-court" id="provenceCourt">
+        <div class="court-vignette-overlay" aria-hidden="true"></div>
+        <div class="plane-tree-shadows" aria-hidden="true"></div>
+
+        <div class="court-boules-corner" aria-hidden="true">
+          <canvas class="corner-ball-canvas" data-ball-kind="team0" width="44" height="44"></canvas>
+          <canvas class="corner-ball-canvas" data-ball-kind="team1" width="44" height="44"></canvas>
+          <canvas class="corner-ball-canvas" data-ball-kind="jack" width="44" height="44"></canvas>
+        </div>
+
+        <header class="court-header">
+          <h1 class="court-title">Pétanque</h1>
+          <p class="court-subtitle">Velg lag, poeng og bane</p>
+        </header>
+
+        <div class="menu-grid">
+          <div class="top-columns">
+            <div class="choice-panel mode-panel">
+              <label class="choice-label">Spillmodus</label>
+              <div class="mode-vertical" id="modeBtns">
+                <button type="button" class="boule-choice-btn selected" data-val="2p">
+                  <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                  <span>2 spillere (lokalt)</span>
+                </button>
+                <button type="button" class="boule-choice-btn" data-val="ai">
+                  <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                  <span>Mot datamaskin</span>
+                </button>
+                <button type="button" class="boule-choice-btn" data-val="solo">
+                  <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                  <span>Styr begge lag</span>
+                </button>
+                <button type="button" class="boule-choice-btn" data-val="training">
+                  <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                  <span>Trening</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="right-column-stack">
+              <div class="choice-panel" id="teamSizePanel">
+                <label class="choice-label">Spillere per lag</label>
+                <div class="size-row" id="sizeBtns">
+                  <button type="button" class="boule-choice-btn selected" data-val="1">
+                    <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                    <span>1 vs 1</span>
+                  </button>
+                  <button type="button" class="boule-choice-btn" data-val="2">
+                    <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                    <span>2 vs 2</span>
+                  </button>
+                  <button type="button" class="boule-choice-btn" data-val="3">
+                    <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                    <span>3 vs 3</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="choice-panel" id="targetScorePanel">
+                <label class="choice-label">Poeng for å vinne</label>
+                <div class="points-inline">
+                  <div class="points-switch-track" id="targetSwitch" data-active="13" role="group" aria-label="Poeng for å vinne">
+                    <span class="points-switch-thumb" aria-hidden="true"></span>
+                    <button type="button" class="switch-opt-btn" data-val="5">5</button>
+                    <button type="button" class="switch-opt-btn" data-val="13">13</button>
+                  </div>
+                  <div class="points-caption" id="targetCaption">Full kamp (13 poeng)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="choice-panel">
+            <label class="choice-label">Velg bane</label>
+            <div class="arena-cards" id="arenaBtns">
+              <button type="button" class="arena-card-btn selected" data-val="preix">
+                <svg class="arena-preview-svg" viewBox="0 0 120 76" aria-hidden="true">
+                  <rect x="0" y="0" width="120" height="44" fill="#9cc8e8" />
+                  <rect x="0" y="44" width="120" height="32" fill="#cfa972" />
+                  <circle cx="24" cy="24" r="14" fill="#5f8d4e" />
+                  <rect x="28" y="31" width="26" height="14" rx="3" fill="#c97d4b" />
+                  <polygon points="62,36 106,36 112,44 58,44" fill="#5e86a6" />
+                  <circle cx="105" cy="26" r="11" fill="#4f7b41" />
+                  <circle cx="82" cy="57" r="2.5" fill="#d97a2b" />
+                  <circle cx="89" cy="55" r="4" fill="#c7ccd1" />
+                </svg>
+                <span class="arena-card-meta">
+                  <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                  <span>Preix</span>
+                </span>
+              </button>
+
+              <button type="button" class="arena-card-btn" data-val="la_creche">
+                <svg class="arena-preview-svg" viewBox="0 0 120 76" aria-hidden="true">
+                  <rect x="0" y="0" width="120" height="46" fill="#78b7e6" />
+                  <rect x="0" y="46" width="120" height="30" fill="#d3b27c" />
+                  <rect x="18" y="14" width="76" height="32" fill="#e6cfa5" stroke="#8a6846" stroke-width="1.5" />
+                  <polygon points="15,14 56,5 97,14" fill="#b85d3b" />
+                  <rect x="30" y="23" width="11" height="10" fill="#527b9e" />
+                  <rect x="54" y="23" width="11" height="10" fill="#527b9e" />
+                  <rect x="74" y="23" width="11" height="10" fill="#527b9e" />
+                  <circle cx="106" cy="24" r="11" fill="#558244" />
+                  <circle cx="64" cy="60" r="2.5" fill="#d97a2b" />
+                  <circle cx="71" cy="58" r="4" fill="#c7ccd1" />
+                </svg>
+                <span class="arena-card-meta">
+                  <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                  <span>La Creche</span>
+                </span>
+              </button>
+
+              <button type="button" class="arena-card-btn" data-val="beau_site">
+                <svg class="arena-preview-svg" viewBox="0 0 120 76" aria-hidden="true">
+                  <rect x="0" y="0" width="120" height="46" fill="#2c3e5e" />
+                  <rect x="0" y="46" width="120" height="30" fill="#c9c2b8" />
+                  <rect x="28" y="13" width="66" height="33" fill="#e8d8b5" stroke="#5a3a22" stroke-width="1.2" />
+                  <polygon points="25,13 61,4 97,13" fill="#a85639" />
+                  <rect x="2" y="27" width="25" height="19" rx="2" fill="#b83b2b" />
+                  <rect x="26" y="25" width="24" height="8" fill="#5a82b5" />
+                  <rect x="64" y="28" width="32" height="18" fill="#efe2c4" />
+                  <circle cx="66" cy="60" r="2.5" fill="#d97a2b" />
+                  <circle cx="73" cy="58" r="4" fill="#c7ccd1" />
+                </svg>
+                <span class="arena-card-meta">
+                  <span class="choice-ball-slot"><canvas class="ball-pip-canvas" width="24" height="24"></canvas></span>
+                  <span>Beau site</span>
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="throwing-circle-wrap">
+          <button type="button" class="throwing-circle-start" id="toDraftBtn">Til laguttak</button>
+        </div>
+
+        <div id="setupError" class="setup-error"></div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    function drawBallToContext(targetCtx, b) {
+      if (!targetCtx || !b || b.disappeared) return;
+      const scale = b.scaleFactor || 1;
+      const alpha = b.fadeAlpha !== undefined ? b.fadeAlpha : 1;
+      const r = b.radius * scale;
+      const liftY = b.inAir ? (b.z || 0) * 0.85 : 0;
+      const drawY = b.y - liftY;
+      const spin = b.spinAngle || 0;
+
+      targetCtx.save();
+      targetCtx.globalAlpha = alpha;
+
+      const shadowGrad = targetCtx.createRadialGradient(b.x, b.y + 3, r * 0.15, b.x, b.y + 3, r * 1.15);
+      shadowGrad.addColorStop(0, 'rgba(20, 16, 10, 0.34)');
+      shadowGrad.addColorStop(1, 'rgba(20, 16, 10, 0)');
+      targetCtx.fillStyle = shadowGrad;
+      targetCtx.beginPath();
+      targetCtx.ellipse(b.x, b.y + 3, r * 1.05, r * 0.65, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+
+      const grad = targetCtx.createRadialGradient(
+        b.x - r * 0.32,
+        drawY - r * 0.34,
+        r * 0.12,
+        b.x,
+        drawY,
+        r
+      );
+
+      let strokeCol = 'rgba(30, 26, 22, 0.62)';
+      if (b.isJack) {
+        grad.addColorStop(0, '#ffeaa7');
+        grad.addColorStop(0.55, '#e59f24');
+        grad.addColorStop(1, '#9b5e12');
+        strokeCol = 'rgba(65, 38, 8, 0.65)';
+      } else if (b.team === 0) {
+        grad.addColorStop(0, '#ff8a7a');
+        grad.addColorStop(0.55, '#d63018');
+        grad.addColorStop(1, '#7c1709');
+        strokeCol = 'rgba(42, 12, 8, 0.62)';
+      } else {
+        grad.addColorStop(0, '#85d0ff');
+        grad.addColorStop(0.55, '#0984d4');
+        grad.addColorStop(1, '#064575');
+        strokeCol = 'rgba(10, 28, 45, 0.62)';
+      }
+
+      targetCtx.fillStyle = grad;
+      targetCtx.strokeStyle = strokeCol;
+      targetCtx.lineWidth = 1.4;
+      targetCtx.beginPath();
+      targetCtx.arc(b.x, drawY, r, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.stroke();
+
+      targetCtx.save();
+      targetCtx.translate(b.x, drawY);
+      targetCtx.rotate(spin);
+      targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+      targetCtx.lineWidth = 1.1;
+      targetCtx.beginPath();
+      targetCtx.arc(0, 0, r * 0.62, -0.5, 0.8);
+      targetCtx.stroke();
+      targetCtx.restore();
+
+      targetCtx.restore();
+    }
+
+    function renderMenuBalls() {
+      document.querySelectorAll('.corner-ball-canvas').forEach(c => {
+        const cctx = c.getContext('2d');
+        if (!cctx) return;
+        cctx.clearRect(0, 0, c.width, c.height);
+        const kind = c.dataset.ballKind;
+        drawBallToContext(cctx, {
+          x: c.width * 0.5,
+          y: c.height * 0.5 - 1,
+          radius: kind === 'jack' ? 8.5 : 13.5,
+          isJack: kind === 'jack',
+          team: kind === 'team1' ? 1 : 0,
+          inAir: false,
+          spinAngle: kind === 'team1' ? 0.6 : -0.35
+        });
+      });
+
+      document.querySelectorAll('.ball-pip-canvas').forEach(c => {
+        const cctx = c.getContext('2d');
+        if (!cctx) return;
+        cctx.clearRect(0, 0, c.width, c.height);
+        drawBallToContext(cctx, {
+          x: c.width * 0.5,
+          y: c.height * 0.5 - 0.5,
+          radius: 7.5,
+          isJack: false,
+          team: 0,
+          inAir: false,
+          spinAngle: 0.2
+        });
+      });
+    }
+
+    const menuConfig = {
+      mode: '2p',
+      teamSize: 1,
+      targetScore: 13,
+      arena: 'preix'
+    };
+
+    function updateMenuTargetSwitch() {
+      const track = document.getElementById('targetSwitch');
+      const caption = document.getElementById('targetCaption');
+      if (track) track.dataset.active = String(menuConfig.targetScore);
+      if (caption) {
+        caption.textContent = menuConfig.mode === 'training'
+          ? 'Fri prøvekasting (ingen poenggrense)'
+          : (menuConfig.targetScore === 5
+            ? 'Rask kamp (5 poeng)'
+            : 'Full kamp (13 poeng)');
+      }
+    }
+
+    function syncTrainingModeUI() {
+      const isTraining = menuConfig.mode === 'training';
+      const sizePanel = document.getElementById('teamSizePanel');
+      const targetPanel = document.getElementById('targetScorePanel');
+      const startBtn = document.getElementById('toDraftBtn');
+
+      if (sizePanel) {
+        sizePanel.classList.toggle('is-disabled', isTraining);
+        sizePanel.setAttribute('aria-disabled', String(isTraining));
+      }
+      if (targetPanel) {
+        targetPanel.classList.toggle('is-disabled', isTraining);
+        targetPanel.setAttribute('aria-disabled', String(isTraining));
+      }
+      if (startBtn) {
+        startBtn.textContent = isTraining ? 'Start trening' : 'Til laguttak';
+      }
+      updateMenuTargetSwitch();
+    }
+
+    function bindMenuPreviewEvents() {
+      const modeBtns = document.querySelectorAll('#modeBtns .boule-choice-btn');
+      modeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          modeBtns.forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          menuConfig.mode = btn.dataset.val;
+          syncTrainingModeUI();
+        });
+      });
+
+      const sizeBtns = document.querySelectorAll('#sizeBtns .boule-choice-btn');
+      sizeBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (menuConfig.mode === 'training') return;
+          sizeBtns.forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          menuConfig.teamSize = Number(btn.dataset.val);
+        });
+      });
+
+      const switchBtns = document.querySelectorAll('#targetSwitch .switch-opt-btn');
+      switchBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (menuConfig.mode === 'training') return;
+          menuConfig.targetScore = Number(btn.dataset.val);
+          updateMenuTargetSwitch();
+        });
+      });
+
+      const arenaBtns = document.querySelectorAll('#arenaBtns .arena-card-btn');
+      arenaBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          arenaBtns.forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+          menuConfig.arena = btn.dataset.val;
+        });
+      });
+
+      const startBtn = document.getElementById('toDraftBtn');
+      if (startBtn) {
+        startBtn.addEventListener('click', () => {
+          const err = document.getElementById('setupError');
+          if (err) {
+            err.textContent = menuConfig.mode === 'training'
+              ? `Treningsmodus klar: prøvekast på bane «${menuConfig.arena}» (1 spiller).`
+              : `Meny klar med: modus=${menuConfig.mode}, lag=${menuConfig.teamSize}v${menuConfig.teamSize}, poeng=${menuConfig.targetScore}, bane=${menuConfig.arena}`;
+            err.style.display = 'block';
+          }
+        });
+      }
+    }
+
+    syncTrainingModeUI();
+    bindMenuPreviewEvents();
+    renderMenuBalls();
+  </script>
+</body>
+</html>
