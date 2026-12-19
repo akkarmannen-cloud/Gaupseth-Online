@@ -1627,7 +1627,7 @@ function maybeTriggerOpponentBanter(throwerTeam, throwerName, banterKey, isJackT
 
   if (candidates.length === 0) return;
 
-  const chance = banterKey === 'feil_dytt' ? 0.75 : 0.45;
+  const chance = banterKey === 'feil_dytt' ? 0.90 : 0.75;
   if (Math.random() > chance) return;
 
   const speaker = candidates[Math.floor(Math.random() * candidates.length)];
@@ -1639,9 +1639,9 @@ function maybeTriggerOpponentBanter(throwerTeam, throwerName, banterKey, isJackT
     text: line,
     speakerName: speaker.name,
     team: oppTeam,
-    timer: 165
+    timer: 145
   };
-  match.banterCooldown = 2;
+  match.banterCooldown = 1;
 }
 
 function getCurrentArena() {
@@ -2692,18 +2692,7 @@ function drawCourtAndBackground() {
     if (win.broken) drawPaneHole(win);
   });
 
-  ctx.save();
-  ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
-  ctx.setLineDash([7, 5]);
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  poly.forEach((pt, idx) => {
-    if (idx === 0) ctx.moveTo(pt.x, pt.y);
-    else ctx.lineTo(pt.x, pt.y);
-  });
-  ctx.closePath();
-  ctx.stroke();
-  ctx.restore();
+
 
   drawLeavesAndSquirrel();
 
@@ -3010,14 +2999,12 @@ function gameLoop() {
       updatePhysics();
       drawCourtAndBackground();
       drawSidelinePlayers();
-      drawDistanceGuide();
 
       if (match.jack) drawBall(match.jack);
       match.boules.forEach(b => drawBall(b));
       if (match.activeBall) drawBall(match.activeBall);
 
       drawThrowerCharacter();
-      drawAimGuide();
       drawBanterBubble();
       drawAlertBanner();
     }
